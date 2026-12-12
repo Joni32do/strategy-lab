@@ -10,6 +10,7 @@ Unlock rules
   games of the chapter before it are finished (or all, if it has fewer).
 * Drafts and the Workbench are always open. Explorer mode
   (``settings.unlockAll``) opens everything.
+* While :data:`GATED` is False (during development) every game is open.
 
 A concept card is learned when you finish a game that teaches it, or when
 the tutorial shows it to you.
@@ -24,6 +25,9 @@ from strategy_lab.core.game import Challenge, Game
 from strategy_lab.learn.curriculum import CHAPTERS, PATH_CHAPTERS
 
 CHAPTER_GATE = 2
+#: Lock games until earlier ones are finished. Off while the games are in
+#: development: every game is open. Set to True to bring the path back.
+GATED = False
 
 
 def _games_by_chapter(games: Iterable[type[Game]]) -> dict[str, list[type[Game]]]:
@@ -66,7 +70,7 @@ def compute(games: list[type[Game]], events: list[dict], settings: dict) -> dict
     """The full progress picture for the gallery and the profile page."""
     finished = {e["game"] for e in events if e.get("type") == "game"}
     by = _games_by_chapter(games)
-    unlock_all = bool(settings.get("unlockAll"))
+    unlock_all = bool(settings.get("unlockAll")) or not GATED
 
     chapter_open: dict[str, bool] = {}
     prev_done = None
@@ -111,6 +115,7 @@ def compute(games: list[type[Game]], events: list[dict], settings: dict) -> dict
                      for cid in [c.id for c in CHAPTERS]},
         "stars": stars,
         "concepts": sorted(concepts),
+        "gated": GATED,
     }
 
 

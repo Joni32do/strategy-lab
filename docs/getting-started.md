@@ -31,8 +31,9 @@ Profile and history live in `data/` (`profile.json`,
 
 ## First visit
 
-The app opens on the games, with no tutorial. Tap one and you play at
-once against a Medium bot. Once you finish a game, its *Watch* view opens:
-bots play it again and again while you set their levels and the speed.
-Rules, goals and lenses sit behind the book and eye icons under the board.
-"Open all games" in the settings opens every game at once.
+The app opens on the games, with no tutorial, and every game is open.
+Tap one and you play at once against a Medium bot. The *Lab* switch at
+the top opens the Strategy Lab: pick strategy cards, pick the opponent's
+level, play 100 games, then watch the closest, fastest or longest of them
+in the small window. Rules, goals and lenses sit behind the book and eye
+icons under the board.

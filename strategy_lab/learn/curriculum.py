@@ -31,17 +31,17 @@ class Chapter:
 
 CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
+        "trees", "Game Trees", "Think ahead", "teal", "tree",
+        "Without dice, every position has a true value: win, draw or loss with "
+        "best play. Follow the tree of moves back from the end and you can find it.",
+        "Who wins if nobody makes a mistake?",
+    ),
+    Chapter(
         "chance", "Chance", "Luck you can count", "amber", "dice",
         "Dice have no memory and no plan, but they follow rules you can count. "
         "Probability tells you how often, expected value tells you how much, "
         "entropy tells you how surprised to be.",
         "When does a decision beat the dice?",
-    ),
-    Chapter(
-        "trees", "Game Trees", "Think ahead", "teal", "tree",
-        "Without dice, every position has a true value: win, draw or loss with "
-        "best play. Follow the tree of moves back from the end and you can find it.",
-        "Who wins if nobody makes a mistake?",
     ),
     Chapter(
         "dice-and-choice", "Luck Meets Skill", "Dice and decisions", "orange", "race",

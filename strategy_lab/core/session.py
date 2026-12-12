@@ -36,17 +36,25 @@ class Seat:
     """Who sits in a seat: ``kind`` is ``"human"`` or ``"bot"``.
 
     A bot plays the persona ``bot`` (a :class:`~strategy_lab.core.game.Bot`
-    id), or, if ``cards`` is given, that card stack.
+    id), or, if ``cards`` is given, that card stack, or, if ``weights`` is
+    given (card id -> weight), those cards voting
+    (:class:`~strategy_lab.core.policy.WeightedPolicy`).
     """
 
     kind: str = "bot"
     bot: str = "random"
     cards: list[str] | None = None
+    weights: dict[str, float] | None = None
+
+    @property
+    def custom(self) -> bool:
+        """True if the seat plays your own strategy, not a named bot."""
+        return self.cards is not None or self.weights is not None
 
     @classmethod
     def from_json(cls, d: dict) -> "Seat":
         return cls(kind=d.get("kind", "bot"), bot=d.get("bot") or "random",
-                   cards=d.get("cards"))
+                   cards=d.get("cards"), weights=d.get("weights"))
 
     def to_json(self) -> dict:
         d: dict[str, Any] = {"kind": self.kind}
@@ -54,6 +62,8 @@ class Seat:
             d["bot"] = self.bot
             if self.cards is not None:
                 d["cards"] = list(self.cards)
+            if self.weights is not None:
+                d["weights"] = dict(self.weights)
         return d
 
 
@@ -148,7 +158,8 @@ class Session:
     def policy(self, seat: int) -> Policy:
         if seat not in self._policies:
             st = self.seats[seat]
-            self._policies[seat] = self.game.make_policy(st.bot, cards=st.cards)
+            self._policies[seat] = self.game.make_policy(st.bot, cards=st.cards,
+                                                         weights=st.weights)
         return self._policies[seat]
 
     # ------------------------------------------------------------------ change

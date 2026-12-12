@@ -81,7 +81,7 @@ function settingsMenu(anchor, handlers) {
   popover(anchor, h('div.menu',
     h('div.menu-title', 'Theme'), themes,
     h('div.menu-sep'),
-    toggle('Open all games', st.unlockAll, async (on) => {
+    store.progress?.gated === false ? null : toggle('Open all games', st.unlockAll, async (on) => {
       await store.patch({ settings: { unlockAll: on } });
       toast(on ? 'All games are open.' : 'Games open as you play.', { timeout: 2500 });
     }),
@@ -183,8 +183,8 @@ export function toast(content, { tone = 'info', timeout = 4200, icon: ic = null,
   el.addEventListener('mouseenter', () => clearTimeout(t));
   el.addEventListener('mouseleave', () => { if (timeout) t = setTimeout(dismiss, 2000); });
   function dismiss() {
-    el.classList.remove('in');
-    setTimeout(() => el.remove(), 300);
+    clearTimeout(t);
+    el.remove();
   }
   return dismiss;
 }

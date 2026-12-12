@@ -501,9 +501,14 @@ class Game:
             return RANDOM_BOT
         raise KeyError(f"{self.id}: no bot {bot_id!r}")
 
-    def make_policy(self, bot_id: str = "", cards: list[str] | None = None):
-        """Policy for a bot id, or for an explicit card stack."""
-        from strategy_lab.core.policy import RulePolicy
+    def make_policy(self, bot_id: str = "", cards: list[str] | None = None,
+                    weights: dict[str, float] | None = None):
+        """Policy for a bot id, an explicit card stack, or weighted cards."""
+        from strategy_lab.core.policy import RulePolicy, WeightedPolicy
+        if weights is not None:
+            known = {c.id for c in self.cards()}
+            return WeightedPolicy([(self.card(c), w) for c, w in weights.items() if c in known],
+                                  name="your weights")
         if cards is not None:
             return RulePolicy([self.card(c) for c in cards], name="your stack")
         bot = self.bot(bot_id or RANDOM_BOT.id)

@@ -17,9 +17,7 @@ import { initCelebrate } from './ui/celebrate.js';
 
 async function boot() {
   const root = document.getElementById('app');
-  if (BACKEND === 'pyodide' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => null);   // offline app
-  }
+  if (BACKEND === 'pyodide' && 'serviceWorker' in navigator) watchForUpdates();   // offline app
   await loadIcons();
   try {
     await store.load();
@@ -75,3 +73,24 @@ function devReload(first) {
 }
 
 boot();
+
+/* The offline app (GitHub Pages build). A home screen app on iOS resumes
+ * instead of reloading, so look for a new version on every start and every
+ * return to the app. When a new service worker takes over (sw.js), reload
+ * once: a running game resumes from storage. The first install takes over
+ * too, but there is nothing to reload then. */
+function watchForUpdates() {
+  const sw = navigator.serviceWorker;
+  const hadWorker = Boolean(sw.controller);
+  let reloading = false;
+  sw.addEventListener('controllerchange', () => {
+    if (!hadWorker || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+  sw.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => null);
+    });
+  }).catch(() => null);
+}

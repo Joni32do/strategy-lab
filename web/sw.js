@@ -2,8 +2,10 @@
  *
  * scripts/build_pages.py fills in VERSION and PRECACHE (every file of the
  * site). Files are served cache-first. A new deploy changes VERSION: the new
- * worker caches the new files and deletes the old cache, so the app updates
- * on the launch after the one that found the update. */
+ * worker downloads the new files (past the HTTP cache), takes over at once
+ * and deletes the old cache. The page (main.js) checks for a new worker on
+ * every start and every return to the app, and reloads when one takes over,
+ * so a home screen app updates itself within seconds of being opened. */
 
 const VERSION = 'dev';
 const PRECACHE = [/*__PRECACHE__*/];
@@ -11,7 +13,7 @@ const CACHE = `strategy-lab-${VERSION}`;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE)
-    .then((cache) => cache.addAll(PRECACHE))
+    .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 

@@ -1,18 +1,15 @@
 /* The game page: two views of one game.
  *
- *   Play    You against a bot. The screen shows only the game: status,
- *           scores, the board, your moves and a row of icons (undo, new
- *           game, move log, rules, lenses).
- *   Watch   Opens once you have finished the game yourself. Two strategies
- *           (bot levels) play game after game. You pick the levels and the
- *           speed, finish a game at once, or keep only the most interesting
- *           games (highlights). Every game played counts in the tally.
+ *   Play    You against a bot. The screen shows only the game: scores, the
+ *           board, your moves and a row of icons (undo, new game, move log,
+ *           rules, lenses). Whose turn it is shows on the scoreboard.
+ *   Lab     The Strategy Lab (ui/lab-view.js): build a strategy from cards,
+ *           run it against a bot over many games, watch the highlights in
+ *           a small window that borrows this page's board.
  *
  * The browser owns the session {game, params, seed, seats, log, sid}; the
  * server replays it on every request (strategy_lab/core/session.py). In
  * Play, bots and chance step one request at a time so you can follow them.
- * In Watch, a game is played out in one request, then shown frame by frame
- * from its log, so fast-forward and highlights know the whole game.
  *
  * Rules, goals and lenses share one panel, closed by default: beside the
  * board on wide screens, over it on phones. A lens keeps its badges on the
@@ -36,6 +33,7 @@ import { openCheatsheet } from './cheatsheet.js';
 import { confetti } from './celebrate.js';
 import { starRow } from './gallery.js';
 import { botLevel, botsByLevel, levelIcon, levelPicker } from './level.js';
+import { LabView } from './lab-view.js';
 
 const CHANCE = -1;
 /* Keep both in sync with the media queries in css/app.css. */
@@ -44,13 +42,6 @@ const WIDE_QUERY = '(min-width: 1081px)';
 const NARROW_QUERY = '(max-width: 760px)';
 const MAX_ZOOM = 2.2;
 const MIN_ZOOM = 0.25;
-/* Highlights: games played out for every game shown. */
-const HIGHLIGHT_BATCH = 6;
-/* Watch speed: x3 to start. The slider runs from x0.5 to x16 in doublings. */
-const WATCH_SPEED = 3;
-const toSlider = (speed) => 2 * (Math.log2(speed) + 1);
-const fromSlider = (v) => 2 ** (v / 2 - 1);
-
 export class GamePage {
   async mount(el, params) {
     this.el = el;
@@ -64,7 +55,6 @@ export class GamePage {
     this.steps = [];
     this.speed = 1;
     this.view = 'play';
-    this.watchToken = 0;
     this.labOpen = false;
     this.tab = local.get(`lab.tab.${this.id}`, 'rules');
     try {
@@ -86,9 +76,8 @@ export class GamePage {
     document.addEventListener('keydown', this.keys);
     if (params.replay) {
       await this.startReplay(params.replay);
-    } else if (!this.detail.playableByHuman
-      || (local.get(`lab.view.${this.id}`, 'play') === 'watch' && this.watchOpen())) {
-      await this.setView('watch');
+    } else if (!this.detail.playableByHuman || local.get(`lab.view.${this.id}`, 'play') === 'lab') {
+      await this.setView('lab');
     } else {
       await this.enterPlay();
     }
@@ -96,7 +85,7 @@ export class GamePage {
 
   unmount() {
     this.alive = false;
-    this.watchToken += 1;
+    this.labView?.stop();
     this.fitter?.disconnect();
     (this.offs || []).forEach((f) => f());
     document.removeEventListener('keydown', this.keys);
@@ -119,9 +108,9 @@ export class GamePage {
     this.head = h('header.game-head',
       h('div.game-title', h('span.title-icon', icon(d.icon)), h('h1', d.name)),
       this.switchEl);
-    this.statusEl = h('div.status-line');
+    // Read out to screen readers only: the scoreboard shows whose turn it is.
+    this.statusEl = h('div.status-line.sr-only', { 'aria-live': 'polite' });
     this.scoreEl = h('div.scoreboard');
-    this.watchEl = h('div.watch-panel');
     this.boardEl = h('div.board-area');
     this.barEl = h('div.actionbar.hidden');
     this.controlsEl = h('div.controls');
@@ -130,14 +119,15 @@ export class GamePage {
     this.notice = h('div.notice.hidden');
     this.wrapEl = h('div.board-wrap', this.boardEl, this.bannerEl, this.setupEl);
     this.stage = h('section.stage',
-      this.notice, this.statusEl, this.scoreEl, this.watchEl, this.wrapEl, this.barEl, this.controlsEl);
+      this.notice, this.statusEl, this.scoreEl, this.wrapEl, this.barEl, this.controlsEl);
     this.tabsEl = h('nav.dock-tabs');
     this.panelEl = h('div.dock-panel');
     this.dock = h('aside.dock', { 'aria-label': 'Rules and lenses' },
       h('div.dock-head', this.tabsEl,
         h('button.btn.ghost.icon-only.small.dock-x', { onclick: () => this.closeLab(), title: 'Close', 'aria-label': 'Close' }, icon('close'))),
       this.panelEl);
-    this.root.append(this.head, h('div.game-grid', this.stage, this.dock));
+    this.labSlot = h('div.lab-slot');
+    this.root.append(this.head, h('div.game-grid', this.stage, this.labSlot, this.dock));
     this.el.append(this.root);
     this.drawSwitch();
     this.drawTabs();
@@ -158,7 +148,7 @@ export class GamePage {
     document.documentElement.style.setProperty('--topbar-h', `${bar ? bar.offsetHeight : 0}px`);
     // A split board on a phone stacks its side panels under the board:
     // keep the board at full width and let the frame scroll to the panels.
-    const stacked = area.classList.contains('split') && matchMedia(NARROW_QUERY).matches;
+    const stacked = this.view === 'play' && area.classList.contains('split') && matchMedia(NARROW_QUERY).matches;
     this.wrapEl.classList.toggle('scroll', stacked);
     if (!matchMedia(FIT_QUERY).matches || stacked) { area.style.transform = ''; this.fitBox = null; return; }
     const cs = getComputedStyle(this.wrapEl);
@@ -180,46 +170,46 @@ export class GamePage {
   }
 
   /* ------------------------------------------------------------------- views */
-  watchOpen() {
-    return !this.detail.playableByHuman || Boolean(this.meta.finished)
-      || Boolean(store.setting('unlockAll')) || Boolean(this.justFinished);
-  }
-
   drawSwitch() {
     if (!this.switchEl) return;
     clear(this.switchEl);
-    if (this.replay || !this.detail.playableByHuman || !this.watchOpen()) return;
-    const fresh = !local.get('lab.watchSeen', false);
+    if (this.replay || !this.detail.playableByHuman) return;
     this.switchEl.append(h('div.segmented',
       h('button', { class: this.view === 'play' ? 'on' : '', onclick: () => this.setView('play') }, icon('gamepad'), h('span', 'Play')),
-      h('button', { class: `${this.view === 'watch' ? 'on' : ''}${fresh ? ' fresh' : ''}`, onclick: () => this.setView('watch') },
-        icon('bot'), h('span', 'Watch'))));
+      h('button', { class: this.view === 'lab' ? 'on' : '', onclick: () => this.setView('lab') }, icon('flask'), h('span', 'Lab'))));
   }
 
   async setView(v) {
-    if (v === this.view && this.state) return;
+    if (v === this.view && (this.state || v === 'lab')) return;
+    const was = this.view;
     this.view = v;
     if (this.detail.playableByHuman) local.set(`lab.view.${this.id}`, v);
-    this.watchToken += 1;
     this.paused = false;
-    this.steps = [];
     this.root.dataset.view = v;
     this.hideSetup();
+    this.closeLab();
     this.bannerEl.classList.add('hidden');
     this.barEl.classList.add('hidden');
     this.setOverlay(null);
-    if (v === 'watch' && !local.get('lab.watchSeen', false)) {
-      local.set('lab.watchSeen', true);
-      api.seeConcept('policy').then((r) => store.achieved(r.achieved)).catch(() => null);
-    }
     this.drawSwitch();
-    if (v === 'watch') {
-      this.startWatch();
-    } else {
-      clear(this.watchEl);
-      this.speed = 1;
-      await this.enterPlay();
+    this.fitBox = null;
+    if (v === 'lab') {
+      if (!this.labView) {
+        this.labView = new LabView(this);
+        this.labSlot.append(this.labView.el);
+      }
+      this.labView.attach(this.scoreEl, this.wrapEl);
+      clear(this.controlsEl);
+      if (this.labView.result) this.labView.show(this.labView.current);
+      else { this.state = null; this.views = []; clear(this.boardEl); clear(this.scoreEl); }
+      return;
     }
+    this.labView?.stop();
+    this.stage.insertBefore(this.wrapEl, this.barEl);
+    this.stage.insertBefore(this.scoreEl, this.wrapEl);
+    this.speed = 1;
+    if (was === 'lab') { this.steps = []; this.state = null; this.views = []; }
+    await this.enterPlay();
   }
 
   /* ------------------------------------------------------------------- setup */
@@ -439,14 +429,15 @@ export class GamePage {
     this.fit();
   }
 
-  /* "You", then "Bot" when one bot plays, else the seat names (Red, O, ...). */
+  /* "You" (or your strategy in the lab), then "Bot" when one bot plays,
+   * else the seat names (Red, O, ...). */
   seatNames() {
     const d = this.detail;
     const seats = this.sess?.seats || [];
-    const humans = seats.filter((s) => s.kind === 'human').length;
+    const humans = seats.filter(isMine).length;
     const bots = seats.length - humans;
     return seats.map((s, i) => {
-      if (s.kind === 'human') return humans > 1 ? `You (${d.seats[i]})` : 'You';
+      if (isMine(s)) return humans > 1 ? `You (${d.seats[i]})` : 'You';
       return bots === 1 && humans ? 'Bot' : (d.seats[i] || `Bot ${i + 1}`);
     });
   }
@@ -456,15 +447,12 @@ export class GamePage {
   drawStatus(res) {
     let text = res.status;
     if (!text) {
-      if (res.terminal) text = this.view === 'watch' ? this.watchResult() : 'Game over';
+      if (res.terminal) text = 'Game over';
       else if (res.humanTurn) text = 'Your move';
       else if (res.toMove === CHANCE) text = 'Rolling...';
       else text = 'Thinking...';
     }
-    clear(this.statusEl).append(
-      h('span.turn-dot', { class: res.humanTurn ? 'you' : res.terminal ? 'over' : 'wait' }),
-      h('span.status-text', text));
-    if (this.view === 'watch' && res.terminal && this.w?.game?.upset) this.statusEl.append(h('span.chip.tiny.on', 'Upset'));
+    if (this.statusEl.textContent !== text) this.statusEl.textContent = text;
   }
 
   drawScore(res, scene) {
@@ -483,11 +471,11 @@ export class GamePage {
       const owner = p.owner ?? i;
       const seat = this.sess?.seats?.[owner];
       return h('div.score', {
-        class: `${p.active ? 'active' : ''}${seat?.kind === 'human' ? ' me' : ''}`,
+        class: `${p.active ? 'active' : ''}${seat && isMine(seat) ? ' me' : ''}`,
         style: { '--pc': `var(--p${owner % 6})` },
       }, h('span.score-dot'),
-      seat?.kind === 'bot' ? levelIcon(botLevel(this.detail, seat.bot), 16) : null,
-      h('div.score-name', h('strong', p.name), p.sub ? h('span.small.muted', p.sub) : null),
+      seat?.kind === 'bot' && !isMine(seat) ? levelIcon(botLevel(this.detail, seat.bot), 16) : null,
+      h('div.score-name', h('strong', p.name), h('span.small.muted', p.sub || '')),
       p.score != null ? h('span.score-val.num', fmtNum(p.score)) : null);
     }));
   }
@@ -516,7 +504,7 @@ export class GamePage {
   }
 
   drawControls() {
-    if (this.view === 'watch') { this.drawWatchControls(); return; }
+    if (this.view !== 'play') return;
     clear(this.controlsEl);
     if (!this.state || this.replay) return;
     const res = this.state;
@@ -569,9 +557,6 @@ export class GamePage {
   drawBanner(res) {
     const out = res.outcome;
     const title = out === 'win' ? 'You win!' : out === 'draw' ? 'Draw' : out === 'loss' ? 'You lose' : 'Game over';
-    const firstWatch = !local.get('lab.watchSeen', false);
-    this.justFinished = true;
-    this.drawSwitch();
     const next = store.nextGame();
     const scores = this.seatNames().map((n, i) => h('span.chip', { style: { '--pc': `var(--p${i % 6})` } },
       h('span.score-dot'), `${n}: ${fmtNum(res.returns[i])}`));
@@ -582,221 +567,10 @@ export class GamePage {
       h('div.row.wrap.center', scores),
       h('div.row.wrap.center',
         h('button.btn.primary', { onclick: () => this.start({ bot: this.sess.bot, seat: this.sess.seat, params: this.sess.params }) }, icon('reset'), 'Again'),
-        this.detail.bots.length ? h('button.btn', { class: firstWatch ? 'fresh' : '', onclick: () => this.setView('watch') }, icon('bot'), 'Watch') : null,
+        h('button.btn', { onclick: () => this.setView('lab') }, icon('flask'), 'Lab'),
         next && next.id !== this.id ? h('button.btn.ghost', { onclick: () => go(`/game/${next.id}`) }, 'Next', icon('arrow-right')) : null)));
     this.bannerEl.classList.remove('hidden');
     if (out === 'win' && this.celebrated !== this.sess.sid) { this.celebrated = this.sess.sid; confetti(); }
-  }
-
-  /* ------------------------------------------------------------------ watch */
-  watchPrefs() {
-    const ladder = botsByLevel(this.detail);
-    const saved = local.get(`lab.watch.${this.id}`, {});
-    const has = (id) => ladder.some((b) => b.id === id);
-    return {
-      hero: has(saved.hero) ? saved.hero : ladder[ladder.length - 1]?.id,
-      opp: has(saved.opp) ? saved.opp : (ladder[1] || ladder[0])?.id,
-      highlights: Boolean(saved.highlights),
-      speed: saved.speed || WATCH_SPEED,
-    };
-  }
-
-  saveWatch() {
-    const w = this.w;
-    local.set(`lab.watch.${this.id}`, { hero: w.hero, opp: w.opp, highlights: w.highlights, speed: this.speed });
-  }
-
-  startWatch() {
-    if (!this.detail.bots.length) {
-      clear(this.statusEl).append(h('span.status-text', 'No bots for this game yet.'));
-      return;
-    }
-    this.w = { ...this.watchPrefs(), game: null, ff: false };
-    this.speed = this.w.speed;
-    this.drawControls();
-    this.restartWatch();
-  }
-
-  restartWatch() {
-    this.saveWatch();
-    this.w.tally = { n: 0, win: 0, draw: 0, loss: 0, sum: 0 };
-    this.w.lengths = [];
-    this.drawWatchPanel();
-    this.watchLoop(++this.watchToken);
-  }
-
-  live(token) { return this.alive && this.view === 'watch' && token === this.watchToken; }
-
-  async watchLoop(token) {
-    while (this.live(token)) {
-      const game = await this.nextWatchGame(token);
-      if (!game || !this.live(token)) return;
-      this.w.game = game;
-      this.w.ff = false;
-      this.steps = [];
-      for (let i = 0; i <= game.log.length; i++) {
-        while (this.paused && !this.w.ff && this.live(token)) await sleep(100);
-        if (!this.live(token)) return;
-        if (this.w.ff) i = game.log.length;
-        const res = await this.frame(game, i, token);
-        if (!res) return;
-        if (i < game.log.length) await sleep(((res.toMove === CHANCE ? 260 : 520) / this.speed));
-      }
-      this.count(game);
-      this.drawWatchPanel();
-      await sleep(Math.max(250, 1200 / this.speed));
-      while (this.paused && this.live(token)) await sleep(100);
-    }
-  }
-
-  /* The game to show next: one game, or the best of a batch (highlights).
-   * Every game played counts in the tally, shown or not. */
-  async nextWatchGame(token) {
-    const n = this.w.highlights ? HIGHLIGHT_BATCH : 1;
-    let best = null;
-    this.watchEl.classList.toggle('busy', n > 1);
-    try {
-      for (let k = 0; k < n; k++) {
-        const g = await this.playOut(token);
-        if (!g) return null;
-        this.w.lengths.push(g.length);
-        g.interest = this.interest(g);
-        if (!best || g.interest > best.interest) {
-          if (best) this.count(best);
-          best = g;
-        } else {
-          this.count(g);
-        }
-        if (n > 1) this.drawWatchPanel();
-      }
-    } finally {
-      this.watchEl.classList.remove('busy');
-    }
-    return best;
-  }
-
-  watchSeats() {
-    return Array.from({ length: this.detail.players }, (_, i) => ({ kind: 'bot', bot: i === 0 ? this.w.hero : this.w.opp }));
-  }
-
-  async playOut(token) {
-    const game = { seed: randomSeed(), seats: this.watchSeats(), params: this.prefs().params, sid: uid() };
-    let res;
-    try {
-      res = await api.play({ game: this.id, params: game.params, seed: game.seed, seats: game.seats, log: [],
-        sid: game.sid, since: 1e9, mode: 'play', record: false });
-    } catch (e) {
-      if (this.live(token)) toast(e.message, { tone: 'bad' });
-      return null;
-    }
-    if (!this.live(token)) return null;
-    return { ...game, log: res.log, returns: res.returns || [], length: res.count };
-  }
-
-  async frame(game, i, token) {
-    let res;
-    try {
-      res = await api.play({ game: this.id, params: game.params, seed: game.seed, seats: game.seats,
-        log: game.log.slice(0, i), sid: game.sid, since: this.steps.length, mode: 'none', record: false });
-    } catch (e) {
-      if (this.live(token)) toast(e.message, { tone: 'bad' });
-      return null;
-    }
-    if (!this.live(token)) return null;
-    this.steps = this.steps.concat(res.steps.filter((st) => st.i >= this.steps.length));
-    this.sess = { game: this.id, params: game.params, seed: game.seed, seats: game.seats, log: res.log, sid: game.sid };
-    this.state = res;
-    await this.render(res);
-    return res;
-  }
-
-  /* Seat 0's result against the best other seat; null with one player. */
-  heroResult(g) {
-    const r = g.returns || [];
-    if (r.length < 2) return null;
-    const other = Math.max(...r.slice(1));
-    return r[0] > other ? 'win' : r[0] < other ? 'loss' : 'draw';
-  }
-
-  count(g) {
-    const t = this.w.tally;
-    t.n += 1;
-    t.sum += g.returns[0] ?? 0;
-    const o = this.heroResult(g);
-    if (o) t[o] += 1;
-  }
-
-  /* How much a game is worth watching: the weaker side won (3), a close
-   * score (up to 1), longer than usual (up to 1.5). */
-  interest(g) {
-    const lengths = this.w.lengths;
-    const mean = lengths.reduce((a, x) => a + x, 0) / (lengths.length || 1);
-    let s = Math.min(1.5, g.length / (mean || 1));
-    const o = this.heroResult(g);
-    if (o && o !== 'draw') {
-      const lh = botLevel(this.detail, this.w.hero);
-      const lo = botLevel(this.detail, this.w.opp);
-      g.upset = (o === 'win' && lh < lo) || (o === 'loss' && lo < lh);
-      if (g.upset) s += 3;
-      const r = g.returns;
-      const top = Math.max(...r.map(Math.abs));
-      if (top > 1) s += 1 - Math.min(1, Math.abs(r[0] - Math.max(...r.slice(1))) / top);
-    }
-    return s;
-  }
-
-  watchResult() {
-    const g = this.w?.game;
-    if (!g) return 'Game over';
-    const o = this.heroResult(g);
-    const names = this.seatNames();
-    if (!o) return `${names[0]}: ${fmtNum(g.returns[0])}`;
-    if (o === 'draw') return 'Draw';
-    if (o === 'win') return `${names[0]} wins`;
-    const r = g.returns;
-    return `${names[r.indexOf(Math.max(...r.slice(1)), 1)]} wins`;
-  }
-
-  drawWatchPanel() {
-    if (this.view !== 'watch' || !this.w?.tally) { clear(this.watchEl); return; }
-    const d = this.detail;
-    const w = this.w;
-    const t = w.tally;
-    const two = d.players > 1;
-    const side = (seat, id, set) => h('div.watch-side', { style: { '--pc': `var(--p${seat % 6})` } },
-      levelPicker(d, id, (bid) => { set(bid); this.restartWatch(); }, 18));
-    // Wins of the left side : wins of the right side, draws below.
-    const score = two
-      ? h('div.tally', { title: `${t.n} games: ${t.win} won, ${t.draw} drawn, ${t.loss} lost by the left side` },
-        h('span.tally-score.num', `${t.win}:${t.loss}`),
-        t.draw ? h('span.small.muted.num', `${t.draw} =`) : null)
-      : h('div.tally', { title: `${t.n} games` }, h('span.small.muted', 'avg'),
-        h('span.tally-score.num', t.n ? fmtNum(t.sum / t.n) : '-'));
-    clear(this.watchEl).append(h('div.watch-sides',
-      side(0, w.hero, (id) => { w.hero = id; }), score,
-      two ? side(1, w.opp, (id) => { w.opp = id; }) : null));
-  }
-
-  drawWatchControls() {
-    clear(this.controlsEl);
-    const w = this.w;
-    if (!w) return;
-    const left = h('div.ctl-group',
-      iconBtn(this.paused ? 'play' : 'pause', this.paused ? 'Play (space)' : 'Pause (space)', () => { this.paused = !this.paused; this.drawControls(); }),
-      iconBtn('skip', 'Finish this game (f)', () => { w.ff = true; }),
-      iconBtn('sparkle', w.highlights ? 'Highlights only: on' : 'Highlights only: off', () => {
-        w.highlights = !w.highlights;
-        this.saveWatch();
-        this.drawControls();
-        toast(w.highlights ? 'Highlights: only the most interesting games.' : 'Every game.', { timeout: 2000 });
-      }, false, w.highlights ? 'on' : ''));
-    const speed = h('label.speed', { title: 'Speed' }, icon('fast'),
-      h('input', { type: 'range', min: 0, max: 10, step: 0.25, value: toSlider(this.speed), 'aria-label': 'Speed',
-        oninput: (e) => { this.speed = fromSlider(parseFloat(e.target.value)); this.saveWatch(); } }));
-    const right = h('div.ctl-group',
-      iconBtn('history', 'Moves', () => this.openLog()),
-      iconBtn('book', 'Rules', () => this.toggleLab('rules'), false, this.labOpen && this.tab === 'rules' ? 'on' : ''));
-    this.controlsEl.append(left, speed, right);
   }
 
   /* --------------------------------------------------------------- the panel */
@@ -929,7 +703,7 @@ export class GamePage {
     this.lenses = {};
     this.drawTabs();
     this.views = [];
-    if (this.view === 'watch') { this.hideNotice(); this.restartWatch(); return; }
+    if (this.view === 'lab') { this.hideNotice(); return; }
     const before = this.sess.log.length;
     const res = await this.request({ mode: 'none' }, true);
     if (!res) return;
@@ -982,11 +756,7 @@ export class GamePage {
   onKey(e) {
     if (e.target.closest('input, select, textarea')) return;
     if (e.key === 'Escape') { this.closeLab(); return; }
-    if (this.view === 'watch') {
-      if (e.key === ' ') { e.preventDefault(); this.paused = !this.paused; this.drawControls(); }
-      else if (e.key === 'f' && this.w) this.w.ff = true;
-      return;
-    }
+    if (this.view === 'lab') { this.labView?.onKey(e); return; }
     if (e.key === 'u' && this.hasHuman()) this.undo();
     else if (e.key === 'n') this.showSetup();
     else if (/^[1-9]$/.test(e.key)) {
@@ -995,6 +765,9 @@ export class GamePage {
     }
   }
 }
+
+/* A seat that plays for you: a human, or your own strategy in the lab. */
+function isMine(seat) { return seat.kind === 'human' || seat.cards != null || seat.weights != null; }
 
 function iconBtn(name, label, onclick, disabled = false, cls = '') {
   return h('button.btn.ghost.icon-only.ctl', { class: cls, title: label, 'aria-label': label, disabled, onclick }, icon(name));

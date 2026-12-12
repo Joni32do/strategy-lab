@@ -38,6 +38,7 @@ export const api = {
   play: (body) => req('POST', '/api/play', body),
   lens: (id, body) => req('POST', `/api/lens/${encodeURIComponent(id)}`, body),
   simulate: (body) => req('POST', '/api/simulate', body),
+  lab: (body) => req('POST', '/api/lab', body),
   concepts: () => req('GET', '/api/concepts'),
   profile: () => req('GET', '/api/profile'),
   patchProfile: (patch) => req('PATCH', '/api/profile', patch),

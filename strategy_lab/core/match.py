@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from typing import Sequence
+from typing import Callable, Sequence
 
 from strategy_lab.core.game import CHANCE, Game
 from strategy_lab.core.policy import Policy
@@ -123,3 +123,119 @@ def simulate(game: Game, policies: Sequence[Policy], n: int = 100, seed: int = 0
         result.games.append(GameRecord(per_policy, _winner(per_policy),
                                        min(order[0], distinct - 1), steps, timeout))
     return result
+
+
+# --------------------------------------------------------------------------- #
+# The Strategy Lab: many games that the browser can replay move by move
+# --------------------------------------------------------------------------- #
+def play_logged(game: Game, policies: Sequence[Policy], seed: int) -> tuple[list[float], list[dict], bool]:
+    """Play one game exactly as a :class:`~strategy_lab.core.session.Session`
+    with this ``seed`` and only bots would, and keep its log.
+
+    Same random streams (``f"{seed}:{step}:{salt}"``), same shortcut for a
+    single legal move, same step cap. Replaying the log in a session with
+    the same seats and seed gives the same game. Returns
+    ``(returns, log, timeout)``.
+    """
+    s = game.initial_state()
+    log: list[dict] = []
+    while not game.is_terminal(s):
+        step = len(log)
+        p = game.current_player(s)
+        if p == CHANCE:
+            a = game.sample_chance(s, random.Random(f"{seed}:{step}:chance"))
+        else:
+            legal = game.legal_actions(s)
+            if len(legal) == 1:
+                a = legal[0]
+            else:
+                a = policies[p].act(game, s, p, random.Random(f"{seed}:{step}:bot"))
+        s = game.apply_action(s, a)
+        log.append({"p": p, "a": a})
+        if len(log) >= game.max_steps and not game.is_terminal(s):
+            return list(game.timeout_returns(s)), log, True
+    return list(game.returns(s)), log, False
+
+
+@dataclass
+class LabGame:
+    """One game of a lab run, seen from your strategy's seat."""
+
+    index: int
+    seed: int
+    seat: int
+    returns: list[float]
+    steps: int
+    timeout: bool
+    log: list[dict]
+
+    @property
+    def mine(self) -> float:
+        return self.returns[self.seat]
+
+    @property
+    def other(self) -> float | None:
+        """The best return of the other seats (``None`` with one player)."""
+        rest = [r for i, r in enumerate(self.returns) if i != self.seat]
+        return max(rest) if rest else None
+
+    @property
+    def margin(self) -> float:
+        return self.mine - (self.other or 0.0)
+
+    @property
+    def outcome(self) -> str | None:
+        if self.other is None:
+            return None
+        return "win" if self.mine > self.other else "loss" if self.mine < self.other else "draw"
+
+
+def lab_run(game: Game, mine: Callable[[], Policy], opponent: Callable[[], Policy],
+            n: int, seed: int) -> list[LabGame]:
+    """Play ``n`` games: your strategy against copies of the opponent.
+
+    Your seat rotates (game ``i`` puts you in seat ``i % players``), and game
+    ``i`` uses seed ``seed + i``. Every game gets fresh policies, as a
+    session request would.
+    """
+    k = game.num_players
+    out = []
+    for i in range(n):
+        seat = i % k
+        pols = [mine() if j == seat else opponent() for j in range(k)]
+        rets, log, timeout = play_logged(game, pols, seed + i)
+        out.append(LabGame(i, seed + i, seat, rets, len(log), timeout, log))
+    return out
+
+
+def highlights(games: list[LabGame], limit: int = 5) -> list[tuple[str, LabGame]]:
+    """The games most worth watching, each with the reason as a tag."""
+    picks: list[tuple[str, LabGame]] = []
+
+    def add(tag: str, g: LabGame | None) -> None:
+        if g is not None and all(g is not x for _, x in picks):
+            picks.append((tag, g))
+
+    if not games:
+        return picks
+    if games[0].other is None:
+        ranked = sorted(games, key=lambda g: (g.mine, -g.steps))
+        add("Best", ranked[-1])
+        add("Worst", ranked[0])
+        add("Typical", ranked[len(ranked) // 2])
+        add("Longest", max(games, key=lambda g: g.steps))
+        return picks[:limit]
+    wins = [g for g in games if g.outcome == "win"]
+    losses = [g for g in games if g.outcome == "loss"]
+    draws = [g for g in games if g.outcome == "draw"]
+    # Win-or-lose games (every margin the same) have no "close" game.
+    if len({round(abs(g.margin), 6) for g in wins + losses}) > 1:
+        add("Closest win", min(wins, key=lambda g: (g.margin, -g.steps), default=None))
+        add("Closest loss", max(losses, key=lambda g: (g.margin, g.steps), default=None))
+        add("Biggest win", max(wins, key=lambda g: g.margin, default=None))
+        add("Worst loss", min(losses, key=lambda g: g.margin, default=None))
+    add("Fastest win", min(wins, key=lambda g: g.steps, default=None))
+    add("Fastest loss", min(losses, key=lambda g: g.steps, default=None))
+    add("Longest game", max(games, key=lambda g: g.steps))
+    add("Draw", draws[0] if draws else None)
+    return picks[:limit]

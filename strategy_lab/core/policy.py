@@ -120,3 +120,42 @@ class RulePolicy(Policy):
     def trace(self, game, s, player):
         # A fixed RNG: a hint must not consume the game's randomness.
         return self.decide(game, s, player, random.Random(20260710))
+
+
+class WeightedPolicy(Policy):
+    """Cards that vote instead of taking turns.
+
+    Every card with a weight looks at all legal actions. A PICK card adds
+    its weight to the action it picks; an AVOID card subtracts its weight
+    from each action it vetoes. The action with the highest total is
+    played, ties at random. Where :class:`RulePolicy` asks the cards one
+    after another, this one adds them up: a first step from a rule list
+    toward a value function, which scores every action at once.
+    """
+
+    def __init__(self, weighted: Sequence[tuple[Card, float]], name: str = "weights"):
+        self.weighted = [(c, float(w)) for c, w in weighted if w]
+        self.name = name
+
+    def scores(self, game: Game, s: Any, player: int, rng: random.Random) -> tuple[list, list[float]]:
+        """``(legal actions, total weight of each)``."""
+        legal = list(game.legal_actions(s))
+        if not legal:
+            raise ValueError(f"{game.id}: no legal actions for player {player}")
+        total = [0.0] * len(legal)
+        for card, w in self.weighted:
+            if card.kind == "avoid":
+                for i, a in enumerate(legal):
+                    if card.fn(game, s, a, player):
+                        total[i] -= w
+            else:
+                a = card.fn(game, s, legal, player, rng)
+                if a is not None:
+                    total[legal.index(a)] += w
+        return legal, total
+
+    def act(self, game, s, player, rng):
+        legal, total = self.scores(game, s, player, rng)
+        best = max(total)
+        tops = [a for a, t in zip(legal, total) if t == best]
+        return tops[0] if len(tops) == 1 else rng.choice(tops)

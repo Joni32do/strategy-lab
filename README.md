@@ -16,11 +16,12 @@ uv run python -m strategy_lab serve --dev      # http://127.0.0.1:8000
 
 ## What is inside
 
-- **A learning path in seven chapters**: Chance, Game Trees, Luck Meets
-  Skill, Outguess, Hidden Cards, Learning Machines, Many Players. Games open
-  one after another; *Explorer mode* opens all of them.
-- **No tutorial**: you see the games and play. Finishing a game opens its
-  *Watch* view, where bots replay it at the speed you set.
+- **Seven chapters**: Game Trees, Chance, Luck Meets Skill, Outguess,
+  Hidden Cards, Learning Machines, Many Players. During development every
+  game is open (`GATED` in `strategy_lab/learn/progress.py`).
+- **Two views per game**: *Play* against a bot, and the *Lab*, where you
+  build a strategy from cards (as an ordered stack or as weighted votes),
+  run it against a bot over 20 to 300 games and watch the highlights.
 - **Your history**: every finished game is kept in `data/history.jsonl`,
   with records per game and replays.
 - **Lenses**: Cards, Odds, Game tree, Nash, Learn, Model and Trading.

@@ -27,7 +27,7 @@ class ConnectFour(MNKGame):
     icon = "discs"
     tagline = "Drop discs, line up four. The first player wins with perfect play."
     chapter = "trees"
-    order = 30
+    order = 5
     concepts = ("game-tree", "branching-factor", "heuristic", "minimax")
 
     rows, cols, k, gravity = 6, 7, 4, True

@@ -11,6 +11,7 @@ together with the scene to draw. See :mod:`strategy_lab.core.session`.
 ``POST /api/play``             replay + act + advance; returns scene and log
 ``POST /api/lens/<id>``        run a lens on the current position
 ``POST /api/simulate``         a card stack against a bot over many games
+``POST /api/lab``              your strategy against a bot, plus replayable highlights
 ``GET  /api/concepts``         cheatsheet cards with learned flags
 ``GET  /api/profile``          profile, progress and statistics
 ``PATCH /api/profile``         update name, tutorial progress or settings
@@ -31,7 +32,7 @@ from flask import Flask, abort, jsonify, request, send_from_directory
 
 from strategy_lab.core import registry
 from strategy_lab.core.game import Game
-from strategy_lab.core.match import simulate
+from strategy_lab.core.match import highlights, lab_run, simulate
 from strategy_lab.core.policy import RulePolicy
 from strategy_lab.core.session import ReplayError, Seat, Session
 from strategy_lab.history import Store
@@ -76,7 +77,7 @@ def build_session(body: dict) -> Session:
     if len(seats) != game.num_players:
         seats = default_seats(game)
     for st in seats:
-        if st.kind == "bot" and st.cards is None:
+        if st.kind == "bot" and not st.custom:
             try:
                 game.bot(st.bot)
             except KeyError:
@@ -279,6 +280,60 @@ def create_app(data_dir: str | Path | None = None, dev: bool = False) -> Flask:
                            "n": n, "wins": res.wins(0), "draws": res.draws(),
                            "losses": losses})
         return jsonify({"stats": stats, "insight": game.insight(stats), "achieved": achieved})
+
+    # ------------------------------------------------------------------ lab
+    @app.post("/api/lab")
+    def lab_route():
+        """Your strategy against one bot over many games, plus the games
+        worth watching, each with the seats and log to replay it."""
+        body = request.get_json(force=True, silent=True) or {}
+        try:
+            game = registry.create(body.get("game"), body.get("params") or {})
+        except KeyError as e:
+            raise ApiError(str(e), 404) from None
+        except (TypeError, ValueError) as e:
+            raise ApiError(f"bad params: {e}") from None
+        known = {c.id for c in game.cards()}
+        strat = body.get("strategy") or {}
+        if strat.get("mode") == "weights":
+            weights = {c: float(w) for c, w in (strat.get("weights") or {}).items()
+                       if c in known and float(w)}
+            me = {"kind": "bot", "bot": "random", "weights": weights}
+            cards = sorted(weights)
+        else:
+            cards = [c for c in strat.get("stack") or [] if c in known]
+            me = {"kind": "bot", "bot": "random", "cards": cards}
+        try:
+            bot = game.bot(body.get("bot") or game.bots[0].id) if game.bots else None
+        except KeyError as e:
+            raise ApiError(str(e)) from None
+        opp_id = bot.id if bot else "random"
+        n = max(1, min(MAX_SIM_GAMES, int(body.get("n") or 100)))
+        seed = int(body.get("seed") or 0)
+        seat_me = Seat.from_json(me)
+        t0 = time.monotonic()
+        games = lab_run(game, lambda: game.make_policy(cards=seat_me.cards, weights=seat_me.weights),
+                        lambda: game.make_policy(opp_id), n, seed)
+        k = game.num_players
+        wins = sum(1 for g in games if g.outcome == "win")
+        draws = sum(1 for g in games if g.outcome == "draw")
+        losses = sum(1 for g in games if g.outcome == "loss")
+        stats = {
+            "n": n, "players": k, "wins": wins, "draws": draws, "losses": losses,
+            "mean": round(sum(g.mine for g in games) / n, 4),
+            "steps": round(sum(g.steps for g in games) / n, 1),
+            "outcomes": "".join({"win": "W", "draw": "D", "loss": "L"}.get(g.outcome or "", "-")
+                                for g in games),
+            "bot": opp_id, "seconds": round(time.monotonic() - t0, 3),
+        }
+        shown = [{
+            "tag": tag, "index": g.index, "seed": g.seed, "seat": g.seat,
+            "seats": [me if j == g.seat else {"kind": "bot", "bot": opp_id} for j in range(k)],
+            "returns": g.returns, "outcome": g.outcome, "steps": g.steps, "log": g.log,
+        } for tag, g in highlights(games)]
+        achieved = record({"type": "sim", "game": game.id, "bot": opp_id, "stack": cards,
+                           "n": n, "wins": wins, "draws": draws, "losses": losses})
+        return jsonify({"stats": stats, "highlights": shown, "achieved": achieved})
 
     # -------------------------------------------------------------- learning
     @app.get("/api/concepts")

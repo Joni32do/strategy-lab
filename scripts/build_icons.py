@@ -53,6 +53,7 @@ ICONS = {
     "map": "map", "lightbulb": "lightbulb", "hourglass": "hourglass", "timer": "timer",
     "footprints": "footprints", "puzzle": "puzzle", "wrench": "wrench", "race-car": "rocket",
     "people-arrows": "users", "layers": "layers", "fist": "hand-fist",
+    "flask": "flask-conical",
     "ladder": ('<path d="M7 3v18" /><path d="M17 3v18" /><path d="M7 7h10" />'
                '<path d="M7 12h10" /><path d="M7 17h10" />'),
 }

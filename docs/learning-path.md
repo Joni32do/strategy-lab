@@ -14,7 +14,8 @@ Games are ordered into chapters, each answering one question:
 
 ## Unlocks, stars, concept cards
 
-Defined in {mod}`strategy_lab.learn.progress`, all derived from your history:
+Defined in {mod}`strategy_lab.learn.progress`, all derived from your history.
+While `GATED` is False (during development) every game is open. With it on:
 
 - Inside a chapter, a game opens once the one before it was finished.
 - A chapter opens when two games of the previous chapter are finished.

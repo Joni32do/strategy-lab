@@ -5,7 +5,7 @@
 [data-skin="paper"] {
   color-scheme: light;
   --bg: #f4efe1;
-  --bg-glow-1: rgba(47, 74, 138, 0.06);
+  --bg-glow-1: rgba(196, 80, 47, 0.05);
   --bg-glow-2: rgba(214, 48, 79, 0.04);
   --surface: #fbf8ef;
   --surface-2: #f3eedf;
@@ -13,14 +13,14 @@
   --line: #d9cfb6;
   --line-2: #c4b791;
   --scrim: rgba(60, 50, 30, 0.35);
-  --bar: #2f4a8a;
-  --bar-ink: #fbf8ef;
+  --bar: #2b2824;
+  --bar-ink: #f6f1e3;
   --text: #23252f;
   --text-2: #4b4d5c;
   --muted: #7d7766;
-  --accent: #2f4a8a;
+  --accent: #c4502f;
   --accent-ink: #fbf8ef;
-  --accent-soft: rgba(47, 74, 138, 0.1);
+  --accent-soft: rgba(196, 80, 47, 0.1);
   --good: #2e7d4f;
   --bad: #c0392b;
   --warn: #b7791f;
