@@ -18,3 +18,7 @@ rust_cli_implementation/catan-server/.venv/
 data/
 docs/_build/
 docs/generated/
+
+# GitHub Pages build (scripts/build_pages.py) and its download cache
+_site/
+.cache/

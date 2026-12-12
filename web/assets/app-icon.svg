@@ -1,0 +1,12 @@
+<!-- Home-screen icon: favicon.svg full-bleed (iOS and Android round the
+     corners themselves), glyph scaled into the 80% maskable safe zone.
+     PNGs: inkscape app-icon.svg -w N -h N -o icon-N.png (180 = apple-touch-icon). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" fill="#0d1020"/>
+  <g transform="translate(16 16) scale(0.8) translate(-16 -15.25)">
+    <path d="M16 9 L9 21 M16 9 L23 21" stroke="#7c8cff" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="16" cy="8" r="3.4" fill="#f6b445"/>
+    <circle cx="9" cy="22.5" r="3.4" fill="#38bdf8"/>
+    <circle cx="23" cy="22.5" r="3.4" fill="#fb7185"/>
+  </g>
+</svg>

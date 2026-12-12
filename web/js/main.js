@@ -2,7 +2,7 @@
  * dev-mode live reload (Python edits replay the open game, web edits
  * reload the page). */
 
-import { api } from './api.js';
+import { api, BACKEND } from './api.js';
 import { h, local } from './dom.js';
 import { loadIcons } from './icons.js';
 import { store } from './store.js';
@@ -18,12 +18,18 @@ import { tutorial } from './ui/tutorial.js';
 
 async function boot() {
   const root = document.getElementById('app');
+  if (BACKEND === 'pyodide' && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => null);   // offline app
+  }
   await loadIcons();
   try {
     await store.load();
   } catch (e) {
-    root.replaceChildren(h('div.page.narrow', h('h2', 'The lab server is not answering'),
-      h('p', 'Start it with:'), h('pre', 'uv run python -m strategy_lab serve --dev'), h('p.muted', e.message)));
+    root.replaceChildren(BACKEND === 'pyodide'
+      ? h('div.page.narrow', h('h2', 'The lab could not start'),
+        h('p', 'Python failed to load in this browser. Reload to try again.'), h('p.muted', e.message))
+      : h('div.page.narrow', h('h2', 'The lab server is not answering'),
+        h('p', 'Start it with:'), h('pre', 'uv run python -m strategy_lab serve --dev'), h('p.muted', e.message)));
     return;
   }
   await store.loadConcepts().catch(() => null);   // titles for concept chips

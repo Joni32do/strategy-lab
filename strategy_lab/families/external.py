@@ -64,7 +64,10 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, ClassVar
 
-import pyspiel
+try:
+    import pyspiel
+except ImportError:  # no OpenSpiel wheel (the Pyodide build): GymGame still works
+    pyspiel = None
 
 from strategy_lab.core import CHANCE, Game, Policy, scene
 from strategy_lab.core.game import Action
