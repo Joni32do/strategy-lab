@@ -68,14 +68,6 @@ class Store {
     return this.profile;
   }
 
-  tutorialDone(step) { return (this.profile?.tutorial?.done || []).includes(step); }
-
-  async markTutorial(step) {
-    if (this.tutorialDone(step)) return;
-    const done = [...(this.profile.tutorial.done || []), step];
-    await this.patch({ tutorial: { done } });
-  }
-
   /* A server response carried `achieved`: refresh and celebrate. */
   async achieved(a) {
     if (!a) return;

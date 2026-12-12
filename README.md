@@ -19,11 +19,12 @@ uv run python -m strategy_lab serve --dev      # http://127.0.0.1:8000
 - **A learning path in seven chapters**: Chance, Game Trees, Luck Meets
   Skill, Outguess, Hidden Cards, Learning Machines, Many Players. Games open
   one after another; *Explorer mode* opens all of them.
-- **A tutorial**: four intro slides, then short coach marks.
+- **No tutorial**: you see the games and play. Finishing a game opens its
+  *Watch* view, where bots replay it at the speed you set.
 - **Your history**: every finished game is kept in `data/history.jsonl`,
   with records per game and replays.
 - **Lenses**: Cards, Odds, Game tree, Nash, Learn, Model and Trading.
-- **Skins**: Lab (dark), Paper (hand-drawn) and Minimal (characters only).
+- **Skins**: Paper (hand-drawn, default), Lab (dark) and Minimal (characters only).
 - **Engines**: native Python games, plus adapters for
   [OpenSpiel](https://github.com/google-deepmind/open_spiel) (chess, skat,
   backgammon, Kuhn poker, our Doppelkopf), Gymnasium (CartPole) and
@@ -34,7 +35,7 @@ uv run python -m strategy_lab serve --dev      # http://127.0.0.1:8000
 ```
 Game                       strategy_lab/core/game.py (OpenSpiel-shaped API)
  +- MNKGame                k in a row: Tic-Tac-Toe, Connect Four
- +- DiceGame               Pig, Qwixx
+ +- DiceGame               Pig, Qwixx, Azul (a bag of tiles)
  |   +- RollAndMoveGame    Snakes & Ladders, Mensch aergere dich nicht, ...
  +- MatrixGame             Rock-Paper-Scissors, Prisoner's Dilemma, ...
  +- SinglePlayerGame       bandit, FrozenLake, Cliff Walking

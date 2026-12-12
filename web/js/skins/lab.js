@@ -1,4 +1,4 @@
-/* Lab: the default skin. Night-blue bench, bright chapter colors. Uses the
+/* Lab: night-blue bench, bright chapter colors. Uses the
  * stock views unchanged. */
 
 import { Skin } from './skin.js';

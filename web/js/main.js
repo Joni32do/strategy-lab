@@ -1,4 +1,4 @@
-/* Boot: icons, profile and catalog, skin, shell, routes, tutorial, and the
+/* Boot: icons, profile and catalog, skin, shell, routes, and the
  * dev-mode live reload (Python edits replay the open game, web edits
  * reload the page). */
 
@@ -7,14 +7,13 @@ import { h, local } from './dom.js';
 import { loadIcons } from './icons.js';
 import { store } from './store.js';
 import { route, startRouter } from './router.js';
-import { setSkin } from './skins/registry.js';
+import { DEFAULT_SKIN, setSkin } from './skins/registry.js';
 import { initShell } from './ui/shell.js';
 import { GalleryPage } from './ui/gallery.js';
 import { GamePage } from './ui/game-page.js';
 import { HistoryPage } from './ui/history-page.js';
 import { openCheatsheet } from './ui/cheatsheet.js';
 import { initCelebrate } from './ui/celebrate.js';
-import { tutorial } from './ui/tutorial.js';
 
 async function boot() {
   const root = document.getElementById('app');
@@ -35,10 +34,11 @@ async function boot() {
   await store.loadConcepts().catch(() => null);   // titles for concept chips
   let version = null;
   try { version = await api.devVersion(); store.dev = Boolean(version.dev); } catch { /* not fatal */ }
-  setSkin(store.profile.settings.skin);
+  // A skin counts once you pick one in the settings; until then the default.
+  const st = store.profile.settings;
+  setSkin(st.skinPicked ? st.skin : DEFAULT_SKIN);
   const outlet = initShell(root, {
     cheatsheet: () => openCheatsheet(),
-    tutorial: () => tutorial.intro(true),
     reset: async () => {
       await api.resetProfile();
       for (const k of Object.keys(localStorage)) if (k.startsWith('lab.')) local.remove(k);
@@ -51,7 +51,6 @@ async function boot() {
   route('/game/:id', GamePage);
   route('/history', HistoryPage);
   await startRouter(outlet);
-  if (!store.profile.tutorial.intro) tutorial.intro();
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'c') openCheatsheet();

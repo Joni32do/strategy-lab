@@ -1,6 +1,7 @@
-/* Design tokens. The default skin is "lab": a calm night-blue lab bench
+/* Design tokens. These are the "lab" skin: a calm night-blue lab bench
    with bright chapter colors. Other skins (css/skins.css) override these
-   variables under [data-skin="..."]. Views and pages only use tokens. */
+   variables under [data-skin="..."], and "paper" is the default skin.
+   Views and pages only use tokens. */
 
 @font-face { font-family: "Bricolage"; src: url("../vendor/fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("../vendor/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
@@ -21,6 +22,9 @@
   --line: #29315d;
   --line-2: #3a4479;
   --scrim: rgba(6, 8, 20, 0.66);
+  /* the top bar runs under the phone's status bar, whose text is white */
+  --bar: #0c0f1f;
+  --bar-ink: #eef0ff;
 
   /* text */
   --text: #eef0ff;

@@ -6,9 +6,9 @@ Plain ES modules, no build step, served by Flask from `web/`.
 | --- | --- |
 | `js/main.js` | boot, routes, dev live reload |
 | `js/store.js` | profile, progress, catalog, events (`achieved`, `reloaded`) |
-| `js/ui/gallery.js` | chapter map: chapters, families (base classes), game tiles |
-| `js/ui/game-page.js` | play, watch, undo, replay, lens dock |
-| `js/ui/tutorial.js` | intro slides and coach marks |
+| `js/ui/gallery.js` | game tiles in learning-path order, grouped by chapter color |
+| `js/ui/game-page.js` | Play and Watch views, undo, replay, the rules and lenses panel |
+| `js/ui/level.js` | bot difficulty as one symbol (hollow circle to double ring) |
 | `js/ui/cheatsheet.js` | concept cards drawer (KaTeX formulas) |
 | `js/ui/history-page.js` | profile, records, replays |
 | `js/views/*.js` | one `View` subclass per scene part |
@@ -28,8 +28,10 @@ export class PaperSkin extends Skin {
 }
 ```
 
-Three skins ship: **Lab** (default, dark), **Paper** (notebook, hand-drawn
-boards) and **Minimal** (monochrome, boards as characters).
+Three skins ship: **Paper** (default, notebook, hand-drawn boards), **Lab**
+(dark) and **Minimal** (monochrome, boards as characters). Pick one under
+Theme in the settings. Each skin sets `--bar`, the top bar color, which also
+runs under the phone's status bar.
 
 ## Icons and fonts
 

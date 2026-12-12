@@ -269,7 +269,7 @@ def create_app(data_dir: str | Path | None = None, dev: bool = False) -> Flask:
         mine = RulePolicy([game.card(c) for c in stack], name="Your stack")
         t0 = time.monotonic()
         res = simulate(game, [mine, game.make_policy(bot.id)], n=n, seed=seed,
-                       names=["Your stack", bot.name])
+                       names=["Your stack", "Bot"])
         stats = res.to_json()
         stats["bot"] = bot.id
         stats["cards"] = stack

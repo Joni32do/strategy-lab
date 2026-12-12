@@ -25,13 +25,14 @@ from its action log.
 
 ## Your data
 
-Profile, tutorial progress and history live in `data/` (`profile.json`,
+Profile and history live in `data/` (`profile.json`,
 `history.jsonl`). Set `STRATEGY_LAB_DATA=/some/dir` to keep them elsewhere.
 "Reset progress" in the settings menu deletes both files.
 
 ## First visit
 
-The app opens with four intro slides, then sends you to the first game
-(Pig). Short coach marks explain the board, the lenses, the goals and the
-gallery once each. "Replay the tutorial" in the settings starts over.
-*Explorer mode* in the same menu opens every game at once.
+The app opens on the games, with no tutorial. Tap one and you play at
+once against a Medium bot. Once you finish a game, its *Watch* view opens:
+bots play it again and again while you set their levels and the speed.
+Rules, goals and lenses sit behind the book and eye icons under the board.
+"Open all games" in the settings opens every game at once.

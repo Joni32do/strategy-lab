@@ -6,6 +6,7 @@ import { h, timeAgo } from '../dom.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
 import { splitBar } from '../charts.js';
+import { botLevel, levelIcon } from './level.js';
 
 export class HistoryPage {
   async mount(el) {
@@ -13,6 +14,11 @@ export class HistoryPage {
     await store.refresh();
     const { games } = await api.history({ limit: 40 });
     this.recent = games;
+    // Bot levels need each game's bot list.
+    this.details = {};
+    await Promise.all([...new Set(games.map((g) => g.game))].map(async (id) => {
+      try { this.details[id] = await api.game(id); } catch { /* game removed */ }
+    }));
     this.draw();
   }
 
@@ -64,11 +70,19 @@ export class HistoryPage {
       page.append(h('table.recent', h('tbody', this.recent.map((g) => {
         const meta = store.gameMeta(g.game) || { name: g.game };
         return h('tr', h('td', meta.name), h('td', h(`span.chip.tiny.out-${g.outcome}`, g.outcome)),
-          h('td.small.muted', `vs ${(g.bots || []).join(', ') || '-'}`), h('td.small.muted', `${g.steps} steps`),
+          h('td.small.muted', this.opponents(g)), h('td.small.muted', `${g.steps} steps`),
           h('td.small.muted', timeAgo(g.ts)), h('td', h('a.btn.small.ghost', { href: `#/game/${g.game}?replay=${g.id}` }, icon('history'), 'Replay')));
       }))));
     }
     this.el.replaceChildren(page);
+  }
+
+  /* The bots you played against, as level symbols. */
+  opponents(g) {
+    const d = this.details[g.game];
+    const bots = g.bots || [];
+    if (!d || !bots.length) return '-';
+    return h('span.row', bots.map((b) => levelIcon(botLevel(d, b), 14)));
   }
 }
 

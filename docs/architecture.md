@@ -13,7 +13,7 @@ web/
   js/views/    one View class per scene part type (+ custom/)
   js/lenses/   one LensView class per lens id
   js/skins/    Skin classes that swap in their own View subclasses
-  js/ui/       gallery, game page, tutorial, cheatsheet, history
+  js/ui/       gallery, game page, bot levels, cheatsheet, history
 docs/          this documentation (Sphinx + MyST)
 tests/         pytest: conformance for every game, API, per-game rules
 ```
@@ -31,6 +31,7 @@ Game
  |   +- ConnectFour         6x7, k=4, gravity
  +- DiceGame                dice chance nodes, dice scenes
  |   +- Pig, Qwixx
+ |   +- Azul               a bag of tiles instead of dice (drafting)
  |   +- RollAndMoveGame     tokens on a track
  |       +- SnakesAndLadders, Maedn, ...
  +- MatrixGame              simultaneous normal-form games

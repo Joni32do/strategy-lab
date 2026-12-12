@@ -8,6 +8,7 @@ import { icon } from '../icons.js';
 import { lineChart, splitBar } from '../charts.js';
 import { store } from '../store.js';
 import { LensView } from './lens.js';
+import { botLevel, levelIcon, levelText } from '../ui/level.js';
 
 export default class CardsLens extends LensView {
   constructor(page, meta) {
@@ -59,8 +60,8 @@ export default class CardsLens extends LensView {
     const bots = r.bots.filter((x) => x.cards.length);
     if (bots.length) {
       b.append(h('div.lens-card', h('div.upper.muted', 'Study a bot: copy its stack'),
-        h('div.row.wrap', bots.map((x) => h('button.chip', { onclick: () => this.setStack([...x.cards]) },
-          stars(x.stars), x.name)))));
+        h('div.row.wrap', bots.map((x) => h('button.chip', { onclick: () => this.setStack([...x.cards]), title: x.name },
+          levelIcon(botLevel(this.page.detail, x.id), 16), levelText(botLevel(this.page.detail, x.id)).split(' ').slice(1).join(' '))))));
     }
 
     // --- simulate
@@ -87,7 +88,7 @@ export default class CardsLens extends LensView {
       h('div.upper.muted', 'Simulate your stack'),
       h('div.row.wrap',
         h('label.field', h('span', 'Against'), h('select', { onchange: (e) => { this.simBot = e.target.value; } },
-          bots.map((x) => h('option', { value: x.id, selected: x.id === this.simBot }, `${x.name} (${'*'.repeat(x.stars)})`)))),
+          bots.map((x) => h('option', { value: x.id, selected: x.id === this.simBot }, levelText(botLevel(detail, x.id)))))),
         h('label.field', h('span', 'Games'), h('select', { onchange: (e) => { this.simN = parseInt(e.target.value, 10); } },
           [20, 100, 300].map((n) => h('option', { value: n, selected: n === this.simN }, String(n))))),
         h('button.btn.primary', { onclick: () => this.simulate() }, icon('fast'), 'Simulate')));
@@ -136,8 +137,4 @@ export default class CardsLens extends LensView {
     [st[i], st[i + d]] = [st[i + d], st[i]];
     this.setStack(st);
   }
-}
-
-function stars(n) {
-  return h('span.stars', Array.from({ length: n }, () => icon('star')));
 }

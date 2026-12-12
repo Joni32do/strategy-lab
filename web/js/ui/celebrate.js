@@ -1,13 +1,12 @@
-/* Celebrations: toasts for unlocks, stars and concept cards, a chapter
- * opening card, and a little confetti. Listens to store 'achieved'. */
+/* Celebrations: short toasts for unlocks, stars and concept cards, and a
+ * little confetti. Listens to store 'achieved'. */
 
 import { api } from '../api.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
 import { go } from '../router.js';
-import { md } from '../text.js';
-import { modal, closeModal, toast } from './shell.js';
+import { toast } from './shell.js';
 import { openCheatsheet } from './cheatsheet.js';
 
 const details = {};
@@ -21,44 +20,35 @@ async function challengeTitle(gameId, cid) {
   }
 }
 
+/* Everything one game earned goes into one short toast. */
 export function initCelebrate() {
   store.on('achieved', async (a) => {
-    for (const [g, ids] of Object.entries(a.stars || {})) {
-      for (const cid of ids) {
-        toast(h('span', h('strong', 'Star earned: '), await challengeTitle(g, cid)), { icon: 'star', tone: 'star' });
-      }
+    const parts = [];
+    const actions = [];
+    const stars = Object.entries(a.stars || {}).flatMap(([g, ids]) => ids.map((cid) => [g, cid]));
+    if (stars.length === 1) parts.push(await challengeTitle(...stars[0]));
+    else if (stars.length) parts.push(`${stars.length} stars`);
+    const cards = a.concepts || [];
+    if (cards.length === 1) {
+      const c = (await store.loadConcepts(true)).concepts.find((x) => x.id === cards[0]);
+      parts.push(`New card: ${c?.title || cards[0]}`);
+    } else if (cards.length) {
+      parts.push(`${cards.length} new cards`);
     }
-    for (const cid of a.concepts || []) {
-      const c = (await store.loadConcepts(true)).concepts.find((x) => x.id === cid);
-      toast(h('span', h('strong', 'New concept card: '), c?.title || cid), {
-        icon: 'cheatsheet', tone: 'good', timeout: 6000,
-        actions: [{ label: 'Open', onclick: () => openCheatsheet(cid) }],
+    if (cards.length) actions.push({ label: 'Cards', onclick: () => openCheatsheet(cards[0]) });
+    const games = a.games || [];
+    if (games.length === 1) parts.push(`${store.gameMeta(games[0])?.name || games[0]} unlocked`);
+    else if (games.length) parts.push(`${games.length} games unlocked`);
+    if (games.length) actions.push({ label: 'Play', onclick: () => go(`/game/${games[0]}`) });
+    if (parts.length) {
+      toast(parts.join(' \u{B7} '), {
+        icon: stars.length ? 'star' : games.length ? 'unlock' : 'cheatsheet',
+        tone: stars.length ? 'star' : 'good', timeout: 6000, actions,
       });
     }
-    for (const g of a.games || []) {
-      const meta = store.gameMeta(g);
-      toast(h('span', h('strong', 'Unlocked: '), meta?.name || g), {
-        icon: 'unlock', tone: 'good', timeout: 7000,
-        actions: [{ label: 'Play', onclick: () => go(`/game/${g}`) }],
-      });
-    }
-    if (a.chapters?.length) chapterCard(a.chapters[0]);
-    if (Object.keys(a.stars || {}).length) confetti(40);
+    if (a.chapters?.length) confetti(90);
+    else if (stars.length) confetti(40);
   });
-}
-
-function chapterCard(id) {
-  const ch = store.chapter(id);
-  if (!ch) return;
-  confetti(90);
-  const first = ch.families.flatMap((f) => f.games).sort((a, b) => a.order - b.order)[0];
-  modal(h('div.chapter-card', { style: { '--cc': `var(--c-${ch.color})` } },
-    h('div.chapter-badge.big', icon(ch.icon)),
-    h('div.upper.muted', 'New chapter'),
-    h('h2', ch.title), h('p.chapter-q', ch.question), md(ch.intro),
-    h('div.row.end',
-      h('button.btn', { onclick: () => closeModal() }, 'Later'),
-      first ? h('button.btn.primary', { onclick: () => { closeModal(); go(`/game/${first.id}`); } }, icon('play'), `Play ${first.name}`) : null)));
 }
 
 /* A short burst of confetti. Respects the animation setting. */

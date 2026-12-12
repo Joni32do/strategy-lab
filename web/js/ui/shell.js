@@ -1,5 +1,6 @@
-/* The shell around every page: header, popover menus, modal, drawer and
- * toasts. Pages render into the outlet returned by initShell(). */
+/* The shell around every page: the top bar (the map home link and the
+ * settings), popover menus, modal, drawer, bottom sheet and toasts. Pages
+ * render into the outlet returned by initShell(). */
 
 import { clear, h } from '../dom.js';
 import { icon } from '../icons.js';
@@ -24,14 +25,14 @@ export function initShell(root, handlers) {
   layers = {
     modal: h('div.modal-layer'),
     drawer: h('div.drawer-layer'),
+    sheet: h('div.sheet-layer'),
     toasts: h('div.toasts'),
     pop: null,
   };
-  root.append(header, outlet, layers.drawer, layers.modal, layers.toasts);
+  root.append(header, outlet, layers.drawer, layers.sheet, layers.modal, layers.toasts);
   drawHeader(header, handlers);
-  store.on('profile', () => drawHeader(header, handlers));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closePop(); closeModal(); closeDrawer(); }
+    if (e.key === 'Escape') { closePop(); closeModal(); closeDrawer(); closeSheet(); }
   });
   document.addEventListener('click', (e) => {
     if (layers.pop && !layers.pop.contains(e.target) && !e.target.closest('[data-pop]')) closePop();
@@ -41,23 +42,13 @@ export function initShell(root, handlers) {
 
 function drawHeader(header, handlers) {
   clear(header);
-  const prog = store.progress || { finished: [], stars: {}, concepts: [] };
-  const total = (store.catalog?.chapters || []).filter((c) => c.id !== 'workbench').reduce((a, c) => a + c.count, 0);
-  const stars = Object.values(prog.stars || {}).reduce((a, s) => a + s.length, 0);
-  const brand = h('a.brand', { href: '#/' }, brandMark(), h('span.brand-name', 'Strategy Lab'));
-  const nav = h('nav.topnav',
-    h('a.navlink', { href: '#/' }, icon('map'), h('span', 'Gallery')),
-    h('a.navlink', { href: '#/history' }, icon('history'), h('span', 'History')));
-  const chips = h('div.progress-chips',
-    h('a.chip', { href: '#/history', title: 'Games finished' }, icon('check'), `${prog.finished.length}/${total}`),
-    h('a.chip', { href: '#/history', title: 'Stars earned' }, icon('star'), String(stars)),
-    h('button.chip', { title: 'Concept cards learned', onclick: () => handlers.cheatsheet() }, icon('cheatsheet'), String(prog.concepts.length)));
-  const tools = h('div.tools',
-    h('button.btn.ghost.cheatsheet-btn', { onclick: () => handlers.cheatsheet(), title: 'Cheatsheet (c)' }, icon('cheatsheet'), h('span', 'Cheatsheet')),
-    h('button.btn.ghost.icon-only', { 'data-pop': 'skin', title: 'Skin', onclick: (e) => skinMenu(e.currentTarget) }, icon('palette')),
-    h('button.btn.ghost.icon-only', { 'data-pop': 'settings', title: 'Settings', onclick: (e) => settingsMenu(e.currentTarget, handlers) }, icon('settings')));
-  if (store.dev) tools.prepend(h('span.chip.dev-chip', { title: 'Dev mode: edits reload live' }, icon('bolt'), 'dev'));
-  header.append(brand, nav, chips, tools);
+  header.append(...[
+    h('a.home', { href: '#/', title: 'Games', 'aria-label': 'Games' }, icon('map'), h('span.home-name', 'Strategy Lab')),
+    h('span.grow'),
+    store.dev ? h('span.chip.dev-chip', { title: 'Dev mode: edits reload live' }, icon('bolt'), 'dev') : null,
+    h('button.bar-btn', { 'data-pop': 'settings', title: 'Settings', 'aria-label': 'Settings',
+      onclick: (e) => settingsMenu(e.currentTarget, handlers) }, icon('settings')),
+  ].filter(Boolean));
 }
 
 /* ------------------------------------------------------------------ popovers */
@@ -74,33 +65,34 @@ export function popover(anchor, content) {
 
 export function closePop() { if (layers?.pop) { layers.pop.remove(); layers.pop = null; } }
 
-function skinMenu(anchor) {
-  const cur = skin().id;
-  popover(anchor, h('div.menu',
-    h('div.menu-title', 'Skin'),
-    SKINS.map((S) => h('button.menu-item', { class: S.id === cur ? 'on' : '', onclick: async () => {
-      setSkin(S.id);
-      closePop();
-      await store.patch({ settings: { skin: S.id } });
-      store.emit('skin', S.id);
-    } }, h('span.swatch', { 'data-skin-swatch': S.id }), h('span', h('strong', S.label), h('span.small.muted', S.blurb))))));
-}
-
 function settingsMenu(anchor, handlers) {
   const st = store.profile.settings;
+  const themes = h('div.theme-row', SKINS.map((S) => h('button.theme-btn', {
+    class: S.id === skin().id ? 'on' : '', dataset: { skin: S.id }, title: S.blurb,
+    onclick: async () => {
+      setSkin(S.id);
+      for (const b of themes.children) b.classList.toggle('on', b.dataset.skin === S.id);
+      await store.patch({ settings: { skin: S.id, skinPicked: true } });
+      store.emit('skin', S.id);
+    },
+  }, h('span.swatch', { 'data-skin-swatch': S.id }), h('span', S.label))));
+  const toggle = (label, on, change) => h('label.menu-item.toggle',
+    h('input', { type: 'checkbox', checked: on, onchange: (e) => change(e.target.checked) }), h('strong', label));
   popover(anchor, h('div.menu',
-    h('div.menu-title', 'Settings'),
-    h('label.menu-item.toggle', h('input', { type: 'checkbox', checked: st.unlockAll, onchange: async (e) => {
-      await store.patch({ settings: { unlockAll: e.target.checked } });
-      toast(e.target.checked ? 'Explorer mode: every game is open.' : 'Explorer mode off: games unlock as you play.');
-    } }), h('span', h('strong', 'Explorer mode'), h('span.small.muted', 'Open every game now'))),
-    h('label.menu-item.toggle', h('input', { type: 'checkbox', checked: st.motion !== false, onchange: (e) => store.patch({ settings: { motion: e.target.checked } }) }),
-      h('span', h('strong', 'Animations'), h('span.small.muted', 'Dice rolls, confetti, slides'))),
-    h('button.menu-item', { onclick: () => { closePop(); handlers.tutorial(); } }, icon('graduation'), h('span', h('strong', 'Replay the tutorial'))),
+    h('div.menu-title', 'Theme'), themes,
+    h('div.menu-sep'),
+    toggle('Open all games', st.unlockAll, async (on) => {
+      await store.patch({ settings: { unlockAll: on } });
+      toast(on ? 'All games are open.' : 'Games open as you play.', { timeout: 2500 });
+    }),
+    toggle('Animations', st.motion !== false, (on) => store.patch({ settings: { motion: on } })),
+    h('div.menu-sep'),
+    h('button.menu-item', { onclick: () => { closePop(); handlers.cheatsheet(); } }, icon('cheatsheet'), h('strong', 'Concept cards')),
+    h('a.menu-item', { href: '#/history', onclick: () => closePop() }, icon('history'), h('strong', 'History')),
     h('button.menu-item.danger', { onclick: async () => {
       closePop();
       if (await confirmBox('Forget your profile, history, stars and concept cards?', 'Reset everything')) handlers.reset();
-    } }, icon('reset'), h('span', h('strong', 'Reset progress')))));
+    } }, icon('reset'), h('strong', 'Reset progress'))));
 }
 
 /* --------------------------------------------------------------------- modal */
@@ -151,6 +143,30 @@ export function drawer(content, { onClose } = {}) {
 }
 
 export function closeDrawer() { if (drawerClose) drawerClose(); }
+
+/* --------------------------------------------------------------------- sheet */
+let sheetClose = null;
+
+/* A panel that slides up from the bottom edge (the move log). */
+export function sheet(content, { title = '', onClose } = {}) {
+  closeSheet();
+  const panel = h('div.sheet', { role: 'dialog', 'aria-label': title || null },
+    h('header.sheet-head', h('strong', title),
+      h('button.btn.ghost.icon-only.small', { onclick: () => closeSheet(), 'aria-label': 'Close' }, icon('close'))),
+    h('div.sheet-body', content));
+  const scrim = h('div.scrim', { onclick: () => closeSheet() });
+  clear(layers.sheet).append(scrim, panel);
+  requestAnimationFrame(() => layers.sheet.classList.add('open'));
+  sheetClose = () => {
+    layers.sheet.classList.remove('open');
+    setTimeout(() => { if (!sheetClose) clear(layers.sheet); }, 300);
+    sheetClose = null;
+    if (onClose) onClose();
+  };
+  return { panel, close: sheetClose };
+}
+
+export function closeSheet() { if (sheetClose) sheetClose(); }
 
 /* -------------------------------------------------------------------- toasts */
 export function toast(content, { tone = 'info', timeout = 4200, icon: ic = null, actions = [] } = {}) {

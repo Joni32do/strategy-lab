@@ -34,7 +34,8 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "name": "",
     "created": 0,
     "tutorial": {"intro": False, "done": [], "skipped": False},
-    "settings": {"skin": "lab", "unlockAll": False, "speed": 1.0, "motion": True},
+    "settings": {"skin": "paper", "skinPicked": False, "unlockAll": False,
+                 "speed": 1.0, "motion": True},
 }
 
 
