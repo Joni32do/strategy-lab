@@ -40,7 +40,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, avoid, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, avoid, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceState, RollAndMoveGame
 
@@ -204,6 +206,30 @@ class Monopoly(RollAndMoveGame):
                              "like the official time limit game."),
         ),
         source="https://www.hasbro.com/common/instruct/monins.pdf",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Matador", "Danish and Icelandic"),
+            ("Monopol", "Norwegian and Swedish"),
+            ("Monopoli", "Indonesian"),
+        ),
+        variants=(
+            ("Here and Now", "A 2005 UK edition that uses landmarks and multiplies the "
+                             "money by 10,000."),
+            ("Mega Edition", "A 2006 edition with a 30 percent larger board."),
+            ("Electronic Banking", "Bank cards replace paper money."),
+            ("Monopoly Junior and Monopoly Deal", "Related spin-off games."),
+        ),
+        facts=(
+            ("The Landlord's Game", "Lizzie Magie created it in 1903 to show the harm of "
+                                    "monopolies. She patented a board design in 1904."),
+            ("Parker Brothers", "Charles Darrow met the game in 1932. Parker Brothers "
+                                "bought Magie's patent for $500 and first sold Monopoly on "
+                                "November 5, 1935."),
+            ("Sales", "An estimated 275 million copies had sold worldwide by 2015."),
+        ),
+        source="https://en.wikipedia.org/wiki/Monopoly_(game)",
     )
 
     models = (

@@ -212,7 +212,7 @@ def arms(arms_: Sequence[dict], *, caption: str = "") -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# sheet: a roll-and-write score sheet (Qwixx)
+# sheet: a roll-and-write score sheet (Qoiy)
 # --------------------------------------------------------------------------- #
 def sheet_cell(label: str, *, crossed: bool = False, action: Action | None = None,
                lock: bool = False, tone: str = "") -> dict:

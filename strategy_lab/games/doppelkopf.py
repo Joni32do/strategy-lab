@@ -35,7 +35,9 @@ from doppelkopf import search
 from doppelkopf.bots import HeuristicBot
 from doppelkopf.game import legal_cards
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Policy, Rulebook, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Policy, Rulebook, Trivia, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.cards import TableView, TrickTakingGame
 from strategy_lab.families.external import SEED_LIMIT
@@ -164,6 +166,31 @@ class Doppelkopf(TrickTakingGame):
                                       "a Dulle can be beaten, but only by the other Dulle."),
             ("Karlchen (toggle)", "Winning the very last trick with a jack of clubs scores one "
                                   "extra game point."),
+        ),
+        source="https://en.wikipedia.org/wiki/Doppelkopf",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Doko", "German abbreviation"),
+            ("Doppelschafkopf", "first seen in an Aichach newspaper in 1873"),
+            ("Juristenspiel", "northern Germany, probably from legal circles"),
+        ),
+        variants=(
+            ("Hochzeit", "A player who holds both queens of clubs plays a Hochzeit (wedding)."),
+            ("Armut", "A player with three or fewer trumps announces poverty."),
+            ("Schweinchen", "A player who holds both aces of diamonds has the Schweinchen "
+                            "(piglets)."),
+            ("Ohne Neunen", "Also called Scharfer Doppelkopf. You play without the nines, "
+                            "which leaves 40 cards."),
+        ),
+        facts=(
+            ("Name", "Doppelkopf is named for its doubled pack. It uses two Skat packs with"
+                     " the 7s and 8s removed, so 2 x 24 cards."),
+            ("Dulle", "The ten of hearts is the highest trump in a normal game. Tolle means"
+                      " mad one."),
+            ("Tournaments", "The German Doppelkopf Association runs tournaments over 24 "
+                            "deals, including four compulsory solos."),
         ),
         source="https://en.wikipedia.org/wiki/Doppelkopf",
     )

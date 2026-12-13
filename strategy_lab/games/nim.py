@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from functools import reduce
 from operator import xor
 
-from strategy_lab.core import Bot, Challenge, Game, Model, Param, Rulebook, pick, scene
+from strategy_lab.core import Bot, Challenge, Game, Model, Param, Rulebook, Trivia, pick, scene
 from strategy_lab.core.game import Action
 
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -106,6 +106,29 @@ class Nim(Game):
                             "leave only heaps of size 1. Then you leave an odd number of "
                             "them."),
             ("Your heaps", "Any 1 to 7 heaps of 1 to 15 objects work, for example 1,3,5,7."),
+        ),
+        source="https://en.wikipedia.org/wiki/Nim",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Nimm", "German for take, root of the name per the Oxford English Dictionary"),
+            ("Subtraction game", "single heap version"),
+            ("Jian-shizi", "Chinese game it resembles, picking stones"),
+        ),
+        variants=(
+            ("Misere", "The player who takes the last object loses."),
+            ("Nimk", "E. H. Moore analyzed this generalization in 1910."),
+            ("Wythoff's game", "Players may remove the same number of objects from each heap."),
+            ("Marienbad", "A version of Nim features in the 1961 film Last Year at Marienbad."),
+        ),
+        facts=(
+            ("Bouton", "Charles L. Bouton of Harvard developed the complete theory in 1901 "
+                       "and coined the name Nim."),
+            ("Nimatron", "Westinghouse showed the Nimatron, a machine that played Nim, at "
+                         "the 1939 New York World's Fair."),
+            ("Nimrod", "Ferranti showed its Nim computer Nimrod at the Festival of Britain "
+                       "in 1951."),
         ),
         source="https://en.wikipedia.org/wiki/Nim",
     )

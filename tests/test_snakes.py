@@ -176,7 +176,7 @@ def test_scene_board_dice_and_scoreboard():
     assert {(l["kind"]) for l in board["links"]} == {"up", "down"}
     assert dice["view"] == "dice" and dice["fresh"] is True
     assert [d["action"] for d in dice["dice"]] == [2, 5]
-    assert sc["players"][0]["active"] is True and sc["players"][0]["score"] == "start"
+    assert sc["players"][0]["active"] is True and sc["players"][0]["score"] == 0
     assert sc["status"] == "You rolled 2 and 5: pick a die"
 
 

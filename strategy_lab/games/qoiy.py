@@ -1,6 +1,7 @@
-"""Qwixx: a roll-and-write game for two to five players.
+"""Qoiy: a roll-and-write game for two to five players.
 
-The published Gamewright rules (linked in the rulebook), ported from the
+The lab's name for Qwixx (Steffen Benndorf, 2012), a private tribute. It
+follows the published Gamewright rules (linked in the rulebook), ported from the
 lab's earlier Gymnasium environment and turned into a real n-player game.
 
 The sheet
@@ -49,7 +50,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, avoid, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, avoid, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceGame, DiceState
 
@@ -100,7 +103,7 @@ def parse(a: Action) -> tuple[int, int] | None:
 
 
 @dataclass(kw_only=True)
-class QwixxState(DiceState):
+class QoiyState(DiceState):
     #: ``marks[seat][row]``: crosses of a row as a bit mask (bit 11 = the lock).
     marks: list[list[int]]
     penalties: list[int]
@@ -123,9 +126,9 @@ class QwixxState(DiceState):
     over: bool = False
 
 
-class Qwixx(DiceGame):
-    id = "qwixx"
-    name = "Qwixx"
+class Qoiy(DiceGame):
+    id = "qoiy"
+    name = "Qoiy"
     icon = "sheet"
     tagline = "Everyone crosses every roll. How many numbers will you skip?"
     chapter = "chance"
@@ -178,6 +181,26 @@ class Qwixx(DiceGame):
         source="https://gamewright.com/pdfs/Rules/QwixxTM-RULES.pdf",
     )
 
+    trivia = Trivia(
+        names=(
+            ("Qwixx", "original name"),
+            ("Qwixx - Das Original", "German, also called Qwixx Classic"),
+        ),
+        variants=(
+            ("Qwixx gemixxt", "A 2014 edition."),
+            ("Qwixx Connected", "A 2019 edition."),
+            ("Qwixx On Board", "A 2019 edition."),
+            ("Qwixx - Das Kartenspiel", "A 2014 card game version."),
+        ),
+        facts=(
+            ("Designer", "Steffen Benndorf designed Qwixx. Nuernberger-Spielkarten-Verlag "
+                         "published it in 2012."),
+            ("Awards", "Qwixx was nominated for the Spiel des Jahres 2013, which Hanabi "
+                       "won. It won the Dutch Spielepreis in 2014."),
+        ),
+        source="https://de.wikipedia.org/wiki/Qwixx",
+    )
+
     models = (
         Model("counts", "Per-row cross counts and dice", False,
               state="how many crosses you have in each row, your penalties, which rows are "
@@ -189,7 +212,7 @@ class Qwixx(DiceGame):
               note="The counts are exactly what the score table eats, so this looks "
                    "sufficient, and it is not. Five crosses in red can mean 2 3 4 5 6 (nine "
                    "numbers still open) or 2 3 4 5 11 (only the 12 left). Same count, same "
-                   "score so far, completely different legal moves. Everything in Qwixx is "
+                   "score so far, completely different legal moves. Everything in Qoiy is "
                    "about the frontier, and a count throws the frontier away."),
         Model("sheet", "Your whole sheet, dice and phase", "approx",
               state="all 44 boxes of your own sheet, your penalties, the locked rows, the six "
@@ -241,39 +264,39 @@ class Qwixx(DiceGame):
         self.num_players = self.p["players"]
 
     # ------------------------------------------------------------------ rules
-    def initial_state(self) -> QwixxState:
+    def initial_state(self) -> QoiyState:
         n = self.num_players
-        s = QwixxState(marks=[[0] * 4 for _ in range(n)], penalties=[0] * n)
+        s = QoiyState(marks=[[0] * 4 for _ in range(n)], penalties=[0] * n)
         s.to_move = CHANCE
         return s
 
-    def is_terminal(self, s: QwixxState) -> bool:
+    def is_terminal(self, s: QoiyState) -> bool:
         return s.over
 
-    def scores(self, s: QwixxState) -> list[int]:
+    def scores(self, s: QoiyState) -> list[int]:
         return [self.score(s, seat) for seat in range(self.num_players)]
 
     def row_score(self, mask: int) -> int:
         return triangle(mask.bit_count())
 
-    def score(self, s: QwixxState, seat: int) -> int:
+    def score(self, s: QoiyState, seat: int) -> int:
         return (sum(self.row_score(m) for m in s.marks[seat]) - PENALTY * s.penalties[seat])
 
-    def returns(self, s: QwixxState) -> list[float]:
+    def returns(self, s: QoiyState) -> list[float]:
         return self.returns_from_scores(self.scores(s))
 
-    def timeout_returns(self, s: QwixxState) -> list[float]:
+    def timeout_returns(self, s: QoiyState) -> list[float]:
         return self.returns_from_scores(self.scores(s))
 
-    def _dice_in_play(self, s: QwixxState) -> list[int]:
+    def _dice_in_play(self, s: QoiyState) -> list[int]:
         """Indices of the dice rolled this turn, in rolling order."""
         return [0, 1] + [2 + r for r in range(4) if not s.locked[r]]
 
-    def chance_outcomes(self, s: QwixxState) -> list[tuple[Action, float]]:
+    def chance_outcomes(self, s: QoiyState) -> list[tuple[Action, float]]:
         return self.die_outcomes()
 
     # ---- legality
-    def can_mark(self, s: QwixxState, seat: int, row: int, col: int, locked: list[bool]) -> bool:
+    def can_mark(self, s: QoiyState, seat: int, row: int, col: int, locked: list[bool]) -> bool:
         """May ``seat`` cross column ``col`` of ``row``, given which rows are closed?"""
         if col < 0 or locked[row]:
             return False
@@ -284,12 +307,12 @@ class Qwixx(DiceGame):
             return False                              # the five-cross rule
         return True
 
-    def white_options(self, s: QwixxState, seat: int) -> list[str]:
+    def white_options(self, s: QoiyState, seat: int) -> list[str]:
         total = s.dice[0] + s.dice[1]
         return [action_name(r, total) for r in range(4)
                 if self.can_mark(s, seat, r, col_of(r, total), s.locked)]
 
-    def color_options(self, s: QwixxState, seat: int) -> list[str]:
+    def color_options(self, s: QoiyState, seat: int) -> list[str]:
         out: list[str] = []
         for r in range(4):
             if s.locked[r]:
@@ -301,13 +324,13 @@ class Qwixx(DiceGame):
                     out.append(name)
         return out
 
-    def legal_actions(self, s: QwixxState) -> list[Action]:
+    def legal_actions(self, s: QoiyState) -> list[Action]:
         if s.stage == "white":
             return self.white_options(s, s.to_move) + [PASS]
         return self.color_options(s, s.turn) + [PASS]
 
     # ---- flow
-    def resolve_chance(self, s: QwixxState, a: Action) -> None:
+    def resolve_chance(self, s: QoiyState, a: Action) -> None:
         order = self._dice_in_play(s)
         s.dice[order[s.rolled]] = int(a)
         s.rolled += 1
@@ -316,7 +339,7 @@ class Qwixx(DiceGame):
             s.asked = 0
             self._ask_next_white(s)
 
-    def play(self, s: QwixxState, a: Action) -> None:
+    def play(self, s: QoiyState, a: Action) -> None:
         seat = s.to_move
         cross = parse(a)
         if s.stage == "white":
@@ -333,7 +356,7 @@ class Qwixx(DiceGame):
                     s.locked[cross[0]] = True
             self._end_turn(s)
 
-    def _cross(self, s: QwixxState, seat: int, row: int, value: int) -> None:
+    def _cross(self, s: QoiyState, seat: int, row: int, value: int) -> None:
         col = col_of(row, value)
         s.marks[seat][row] |= 1 << col
         if col == LAST_COL:
@@ -342,7 +365,7 @@ class Qwixx(DiceGame):
         if seat == s.turn:
             s.marked = True
 
-    def _ask_next_white(self, s: QwixxState) -> None:
+    def _ask_next_white(self, s: QoiyState) -> None:
         n = self.num_players
         while s.asked < n:
             seat = (s.turn + s.asked) % n
@@ -352,7 +375,7 @@ class Qwixx(DiceGame):
             s.asked += 1
         self._end_white(s)
 
-    def _end_white(self, s: QwixxState) -> None:
+    def _end_white(self, s: QoiyState) -> None:
         for r in range(4):
             if s.pending[r]:
                 s.locked[r] = True
@@ -366,7 +389,7 @@ class Qwixx(DiceGame):
         else:
             self._end_turn(s)
 
-    def _end_turn(self, s: QwixxState) -> None:
+    def _end_turn(self, s: QoiyState) -> None:
         if not s.marked:
             s.penalties[s.turn] += 1
         if sum(s.locked) >= LOCKS_TO_END or max(s.penalties) >= MAX_PENALTIES:
@@ -380,18 +403,18 @@ class Qwixx(DiceGame):
         s.marked = False
 
     # ------------------------------------------------------------ analysis hooks
-    def key(self, s: QwixxState):
+    def key(self, s: QoiyState):
         return (tuple(tuple(m) for m in s.marks), tuple(s.penalties), tuple(s.locked),
                 tuple(s.pending), tuple(s.dice), s.stage, s.rolled, s.asked, s.marked,
                 s.turn, s.to_move, s.over)
 
-    def heuristic(self, s: QwixxState, player: int) -> float:
+    def heuristic(self, s: QoiyState, player: int) -> float:
         scores = self.scores(s)
         rest = [v for i, v in enumerate(scores) if i != player]
         return self.squash(scores[player] - max(rest), 15)
 
     # --------------------------------------------------------------- rule cards
-    def cost(self, s: QwixxState, seat: int, action: Action) -> int:
+    def cost(self, s: QoiyState, seat: int, action: Action) -> int:
         """How many numbers crossing ``action`` skips in its row."""
         row, value = parse(action)
         return col_of(row, value) - frontier(s.marks[seat][row]) - 1
@@ -399,14 +422,14 @@ class Qwixx(DiceGame):
     def _crosses(self, candidates) -> list[str]:
         return [a for a in candidates if a != PASS]
 
-    def _penalty_looms(self, s: QwixxState, seat: int) -> bool:
+    def _penalty_looms(self, s: QoiyState, seat: int) -> bool:
         """Would passing now cost the active player a penalty?"""
         return s.stage == "color" and seat == s.turn and not s.marked
 
     @pick("lock", "Grab the lock",
           "If you can cross a 12 or 2 and lock the row, do it. The lock is one more cross.",
           "shield")
-    def card_lock(self, s: QwixxState, candidates, player, rng):
+    def card_lock(self, s: QoiyState, candidates, player, rng):
         locks = [a for a in self._crosses(candidates)
                  if col_of(*parse(a)) == LAST_COL]
         return min(locks, key=lambda a: self.cost(s, player, a)) if locks else None
@@ -414,12 +437,12 @@ class Qwixx(DiceGame):
     @avoid("no-fourth", "Dodge the fourth penalty",
            "Never pass when that would be your own fourth penalty and a cross is possible.",
            "barrier")
-    def card_no_fourth(self, s: QwixxState, action, player):
+    def card_no_fourth(self, s: QoiyState, action, player):
         return (action == PASS and self._penalty_looms(s, player)
                 and s.penalties[player] == MAX_PENALTIES - 1)
 
     def _skip_card(limit: int):                       # noqa: N805 - builds class attributes
-        def veto(self, s: QwixxState, action, player):
+        def veto(self, s: QoiyState, action, player):
             if action == PASS:
                 return False
             bar = limit + (2 if self._penalty_looms(s, player) else 0)
@@ -440,7 +463,7 @@ class Qwixx(DiceGame):
     @pick("cheapest", "Cheapest cross",
           "Take the cross that skips the fewest numbers. Ties go to the row with more crosses.",
           "coin")
-    def card_cheapest(self, s: QwixxState, candidates, player, rng):
+    def card_cheapest(self, s: QoiyState, candidates, player, rng):
         crosses = self._crosses(candidates)
         if not crosses:
             return None
@@ -453,7 +476,7 @@ class Qwixx(DiceGame):
     @pick("best-row", "Feed your best row",
           "Cross in the row where you already have the most crosses. Each cross there is "
           "worth one point more than the last.", "chart")
-    def card_best_row(self, s: QwixxState, candidates, player, rng):
+    def card_best_row(self, s: QoiyState, candidates, player, rng):
         crosses = self._crosses(candidates)
         if not crosses:
             return None
@@ -461,7 +484,7 @@ class Qwixx(DiceGame):
                                            -self.cost(s, player, a)))
 
     # ------------------------------------------------------------ presentation
-    def move_label(self, s: QwixxState, a: Action) -> str:
+    def move_label(self, s: QoiyState, a: Action) -> str:
         parsed = parse(a)
         if parsed is None:
             return "Pass (penalty)" if self._penalty_looms(s, s.to_move) else "Pass"
@@ -469,10 +492,10 @@ class Qwixx(DiceGame):
         verb = "Lock" if col_of(row, value) == LAST_COL else "Cross"
         return f"{verb} {ROWS[row]} {value}"
 
-    def outcome_label(self, s: QwixxState, a: Action) -> str:
+    def outcome_label(self, s: QoiyState, a: Action) -> str:
         return str(a)
 
-    def describe(self, s: QwixxState, a: Action, player: int) -> str:
+    def describe(self, s: QoiyState, a: Action, player: int) -> str:
         parsed = parse(a)
         if parsed is None:
             if self._penalty_looms(s, player):
@@ -487,12 +510,12 @@ class Qwixx(DiceGame):
             text += f", skipping {skipped}"
         return text
 
-    def describe_chance(self, s: QwixxState, a: Action) -> str:
+    def describe_chance(self, s: QoiyState, a: Action) -> str:
         die = self._dice_in_play(s)[s.rolled]
         which = "a white die" if die < 2 else f"the {ROWS[die - 2]} die"
         return f"rolls {a} on {which}"
 
-    def status(self, s: QwixxState, viewer: int | None) -> str:
+    def status(self, s: QoiyState, viewer: int | None) -> str:
         if self.is_terminal(s):
             scores = self.scores(s)
             best = max(scores)
@@ -538,7 +561,7 @@ class Qwixx(DiceGame):
                 "level sits in between.")
 
     # ------------------------------------------------------------------ scene
-    def _sheet(self, s: QwixxState, seat: int, viewer: int | None, *, live: set[str],
+    def _sheet(self, s: QoiyState, seat: int, viewer: int | None, *, live: set[str],
                compact: bool) -> dict:
         rows = []
         mine = s.marks[seat]
@@ -564,7 +587,7 @@ class Qwixx(DiceGame):
                            penalty_action=penalty_click, score=self.score(s, seat),
                            active=seat == s.turn and not s.over, compact=compact)
 
-    def scene(self, s: QwixxState, viewer: int | None) -> dict:
+    def scene(self, s: QoiyState, viewer: int | None) -> dict:
         parts = []
         order = self._dice_in_play(s)
         shown = [i for i in order if s.dice[i]]

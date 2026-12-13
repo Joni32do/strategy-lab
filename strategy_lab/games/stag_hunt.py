@@ -18,7 +18,7 @@ file adds the table, three cards and the four partners.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Param, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Param, Rulebook, Trivia, pick
 from strategy_lab.families.matrix import MatrixGame
 
 STAG, HARE = 0, 1
@@ -58,6 +58,29 @@ class StagHunt(MatrixGame):
             ("Payoff numbers", "Stag-stag 4, hare 3, lone stag 0 fit the general form "
                                "a > b >= d > c of the article. Only that order decides "
                                "which cells are equilibria."),
+        ),
+        source="https://en.wikipedia.org/wiki/Stag_hunt",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Assurance game", "game theory"),
+            ("Trust dilemma", "game theory"),
+            ("Common interest game", "game theory"),
+        ),
+        variants=(
+            ("Two equilibria", "Both hunt the stag is payoff dominant. Both hunt the hare "
+                               "is risk dominant."),
+            ("Mixed equilibrium", "A third equilibrium mixes the two. The stag is played "
+                                  "with probability of at most one half."),
+            ("Hume's examples", "Two people rowing a boat or two neighbors draining a "
+                                "meadow have the same structure."),
+        ),
+        facts=(
+            ("Rousseau", "Jean-Jacques Rousseau originated the problem in his Discourse on "
+                         "Inequality."),
+            ("Skyrms", "Brian Skyrms wrote The Stag Hunt and the Evolution of Social "
+                       "Structure in 2004."),
         ),
         source="https://en.wikipedia.org/wiki/Stag_hunt",
     )

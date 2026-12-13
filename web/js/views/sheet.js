@@ -1,4 +1,4 @@
-/* SheetView: a roll-and-write score sheet (Qwixx).
+/* SheetView: a roll-and-write score sheet (Qoiy).
  *
  * Part: {view: "sheet", title, owner, rows: [{color, cells: [{label, crossed,
  *        action, lock}], locked, score}], penalties, maxPenalties,

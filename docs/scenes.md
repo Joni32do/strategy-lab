@@ -20,7 +20,7 @@ def scene(self, s, viewer):
 | `heaps(heaps)` | `HeapsView` | Nim |
 | `matrix(...)` | `MatrixView` | payoff tables |
 | `arms(arms)` | `ArmsView` | bandits |
-| `sheet(...)` | `SheetView` | Qwixx score sheets |
+| `sheet(...)` | `SheetView` | Qoiy score sheets |
 | `table(...)` | `CardsView` | card tables |
 | `bars`, `kv`, `buttons`, `text` | panels | scores, finances, choices, fallback |
 | `custom(view, **data)` | `views/custom/<view>.js` | anything else |

@@ -45,7 +45,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, avoid, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, avoid, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceState, RollAndMoveGame
 
@@ -174,6 +176,30 @@ class Maedn(RollAndMoveGame):
         ),
         source="https://www.schmidtspiele.de/files/Produkte/4/49020%20-%20Standardausgabe/"
                "49020_49021_Mensch_aergere_Dich_nicht_DE.pdf",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Man, Don't Get Angry", "English translation"),
+            ("Mens erger je niet", "Dutch"),
+            ("Clovece, nezlob se", "Czech"),
+            ("T'en fais pas", "French"),
+            ("Fia", "Swedish"),
+        ),
+        variants=(
+            ("Six players", "A special side of the board holds up to six players."),
+            ("Three tries", "A common house rule gives a player with no piece in play three"
+                            " tries to roll a six."),
+            ("Card game", "Mensch aergere Dich nicht: Das Kartenspiel appeared in 2014."),
+        ),
+        facts=(
+            ("Inventor", "Josef Friedrich Schmidt created it in the winter of 1907/1908 in "
+                         "a Munich workshop, based on Ludo. Series production began in "
+                         "1914."),
+            ("Sales", "About 70 million copies have sold since 1914."),
+            ("Record", "In July 2017, 1692 people played at once on 375 boards in Amberg."),
+        ),
+        source="https://en.wikipedia.org/wiki/Mensch_%C3%A4rgere_Dich_nicht",
     )
 
     models = (
@@ -510,7 +536,8 @@ class Maedn(RollAndMoveGame):
 
         def sub(i: int) -> str:
             base = s.tokens[i].count(BASE)
-            return f"{4 - home(i) - base} on the track, {base} in base"
+            return f"home, {4 - home(i) - base} out, {base} in base"
 
-        players = self.scoreboard(s, viewer, score=lambda i: f"{home(i)} of 4 home", sub=sub)
+        # The score box has room for a short number only.
+        players = self.scoreboard(s, viewer, score=lambda i: f"{home(i)}/4", sub=sub)
         return scene.scene(parts, players=players, status=self.status(s, viewer))

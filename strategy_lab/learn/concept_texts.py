@@ -83,7 +83,7 @@ TEXTS = {
              "Many combinations give 7, only one gives 2 or 12: middle sums are common, "
              "extreme sums rare.",
         formula=r"P(\text{sum} = s) = \frac{6 - |s - 7|}{36}, \quad s = 2,\dots,12",
-        example="In Qwixx the 7 comes up 6 times in 36 white-dice rolls, the 2 and the 12 only "
+        example="In Qoiy the 7 comes up 6 times in 36 white-dice rolls, the 2 and the 12 only "
                 "once. Skipping a 7 is cheap; skipping toward a 12 is expensive.",
         related=("probability", "entropy"),
     ),

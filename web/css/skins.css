@@ -65,7 +65,7 @@
 [data-skin="paper"] .home { font-size: 24px; }
 [data-skin="paper"] .status-line { font-size: clamp(24px, 3vw, 32px); }
 [data-skin="paper"] .grid-board.sketch.style-board { background: transparent; gap: 0; padding: 0; }
-[data-skin="paper"] .grid-board.sketch.style-board .cell { background: transparent; border-radius: 0; }
+:where([data-skin="paper"] .grid-board.sketch.style-board) .cell { background: transparent; border-radius: 0; }
 [data-skin="paper"] .grid-layer .pen { fill: none; stroke: #23252f; stroke-width: 0.55; stroke-linecap: round; }
 [data-skin="paper"] .piece .stroke { stroke-width: 9; }
 [data-skin="paper"] .card, [data-skin="paper"] .tile, [data-skin="paper"] .board-wrap { box-shadow: 2px 3px 0 var(--line); }

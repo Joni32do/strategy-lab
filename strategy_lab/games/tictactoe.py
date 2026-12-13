@@ -10,7 +10,7 @@ mirror corner, corner, edge) play is perfect and every game is a draw.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Model, Rulebook, Trivia, pick
 from strategy_lab.families.board import MNKGame, MNKState
 
 CORNERS = (0, 2, 6, 8)
@@ -38,6 +38,33 @@ class TicTacToe(MNKGame):
             ("Draw", "Nine full squares and no line: a draw. With perfect play from "
                      "both sides, every game ends this way."),
         ),
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Drei gewinnt", "German"),
+            ("Kreis und Kreuz", "German"),
+            ("Noughts and crosses", "British English"),
+            ("Xs and Os", "English"),
+            ("Exy Ozys", "Northern Irish"),
+        ),
+        variants=(
+            ("m,n,k-game", "Tic-tac-toe is the 3,3,3-game. Other board sizes and line "
+                           "lengths give other games."),
+            ("Numerical", "Ronald Graham invented numerical tic-tac-toe."),
+            ("Qubic", "Played on a 4x4x4 cube. Oren Patashnik solved it in 1980."),
+            ("Quantum", "Allan Goff invented quantum tic-tac-toe."),
+        ),
+        facts=(
+            ("Ancient boards", "Three-in-a-row boards appear on Egyptian roofing tiles from"
+                               " around 1300 BC. Romans played Terni lapilli around the "
+                               "first century BC with three pieces each."),
+            ("OXO", "Sandy Douglas built OXO for the EDSAC at Cambridge in 1952. It is "
+                    "among the first known video games."),
+            ("Counts", "There are 765 essentially different positions and 138 terminal "
+                       "positions once symmetry is counted."),
+        ),
+        source="https://en.wikipedia.org/wiki/Tic-tac-toe",
     )
 
     models = (

@@ -30,8 +30,9 @@ Game
  |   +- TicTacToe           3x3, k=3, fork cards
  |   +- ConnectFour         6x7, k=4, gravity
  +- DiceGame                dice chance nodes, dice scenes
- |   +- Pig, Qwixx
- |   +- Azul               a bag of tiles instead of dice (drafting)
+ |   +- Pig, Qoiy
+ |   +- Zalu                a bag of tiles instead of dice (drafting)
+ |   +- LiarsDice           hidden dice, bids and bluffs
  |   +- RollAndMoveGame     tokens on a track
  |       +- SnakesAndLadders, Maedn, ...
  +- MatrixGame              simultaneous normal-form games
@@ -39,7 +40,11 @@ Game
  +- SinglePlayerGame        MDPs for reinforcement learning
  |   +- GridWorld -> FrozenLake, CliffWalking
  |   +- Bandit
+ +- CardTable               hidden hands drawn as a card table
+ |   +- MauMau              shedding: match suit or rank
+ |   +- CardTableGame       on OpenSpiel: KuhnPoker, Skat, Doppelkopf
  +- SpielGame / GymGame     adapters for OpenSpiel and Gymnasium
+ +- standalone              Nim, Reversi, Mancala, DotsAndBoxes, BullsAndCows
 ```
 
 Rule cards are inherited too: "Finish it" and "Block the win" are defined

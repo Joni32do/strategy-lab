@@ -12,7 +12,7 @@ equilibrium solver (closed form for 2x2) and the shared rule cards.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Param, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Param, Rulebook, Trivia, pick
 from strategy_lab.families.matrix import MatrixGame
 
 HEADS, TAILS = 0, 1
@@ -52,6 +52,27 @@ class MatchingPennies(MatrixGame):
                              "seeing it. Then the round is revealed."),
             ("Repeated game", "The same one-round game is played again and again, so "
                               "patterns in your choices can be counted and punished."),
+        ),
+        source="https://en.wikipedia.org/wiki/Matching_pennies",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Odds and evens", "hand game with the same structure"),
+            ("Even and Odd", "names of the two players"),
+        ),
+        variants=(
+            ("Other payoffs", "If Even wins 7 instead of 1 when both play Heads, Odd plays "
+                              "Heads with probability 0.2 and Even with 0.5."),
+            ("Rock paper scissors", "A related game with three strategies instead of two."),
+        ),
+        facts=(
+            ("Equilibrium", "The game is zero-sum and has no pure-strategy equilibrium. The"
+                            " unique Nash equilibrium is 50/50 for both players, with "
+                            "expected payoff zero."),
+            ("Real play", "Palacios-Huerta studied professionals playing minimax in 2003. "
+                          "Chiappori, Levitt and Groseclose studied soccer penalty kicks in"
+                          " 2002."),
         ),
         source="https://en.wikipedia.org/wiki/Matching_pennies",
     )

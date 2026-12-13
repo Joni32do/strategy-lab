@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 
 import pyspiel
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Rulebook, pick, scene
+from strategy_lab.core import CHANCE, Bot, Challenge, Model, Rulebook, Trivia, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.cards import TableView, TrickTakingGame
 
@@ -217,6 +217,32 @@ class Skat(TrickTakingGame):
             ("Who leads", "Seat 0 leads the first trick, not the declarer."),
         ),
         source="https://www.pagat.com/schafkopf/skat.html",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Scat", "historical spelling"),
+            ("Tournee Skat", "older suit-bidding form in the US and Canada"),
+            ("Bierskat", "German pub variant, also called Bierlachs"),
+        ),
+        variants=(
+            ("Ramsch", "Played when all three players pass. The goal is the lowest score. "
+                       "It is not sanctioned in official rules."),
+            ("Schieberamsch", "A Ramsch version where players may pass the Skat on, which "
+                              "doubles the score."),
+            ("Sechserskat", "Played with 36 cards, adding the sixes."),
+            ("Officers' Skat", "A two-player version, called Offiziersskat in German."),
+        ),
+        facts=(
+            ("Origin", "Members of the Brommesche Tarok-Gesellschaft devised Skat in "
+                       "Altenburg around 1810."),
+            ("Official rules", "Players met in Altenburg on 7 August 1886 to standardize "
+                               "the rules. Theodor Thomas of Leipzig published the first "
+                               "official rules in 1888."),
+            ("Players", "The German Skat Association estimates that about 25 million "
+                        "Germans play."),
+        ),
+        source="https://en.wikipedia.org/wiki/Skat_(card_game)",
     )
 
     models = (

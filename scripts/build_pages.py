@@ -17,6 +17,7 @@ Output::
     _site/py/bundle.zip     strategy_lab, catanatron, gymnasium and pure-Python deps
     _site/py/manifest.json  what the worker loads
     _site/sw.js             service worker, filled with a version and every file
+    _site/version.json      {version, commit}: the build stamp feedback issues quote
 
 Downloads are cached in ``.cache/pages``. The zip is byte-identical between
 builds of the same sources, so an unchanged deploy keeps the same version
@@ -135,6 +136,16 @@ def replace_once(text: str, old: str, new: str, where: str) -> str:
     return text.replace(old, new)
 
 
+def git_commit() -> str:
+    """Short hash of the checked-out commit, or "" outside a git checkout."""
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], cwd=ROOT,
+                             capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return out.stdout.strip()
+
+
 def service_worker(site: Path) -> str:
     """Fill sw.js with the precache list and a version hashed from all files."""
     files = sorted(p.relative_to(site).as_posix() for p in site.rglob("*")
@@ -144,10 +155,15 @@ def service_worker(site: Path) -> str:
         digest.update(name.encode())
         digest.update((site / name).read_bytes())
     version = digest.hexdigest()[:12]
+    # The build stamp names the commit for feedback issues. It stays out of the
+    # hash: a commit that changes no site file keeps the version.
+    stamp = {"version": version, "commit": git_commit()}
+    (site / "version.json").write_text(json.dumps(stamp))
     sw = site / "sw.js"
     text = replace_once(sw.read_text(), "const VERSION = 'dev';",
                         f"const VERSION = '{version}';", "sw.js")
-    text = replace_once(text, "[/*__PRECACHE__*/]", json.dumps(["./", *files]), "sw.js")
+    text = replace_once(text, "[/*__PRECACHE__*/]",
+                        json.dumps(["./", *files, "version.json"]), "sw.js")
     sw.write_text(text)
     return version
 

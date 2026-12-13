@@ -23,7 +23,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, pick, avoid, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, pick, avoid, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceState, RollAndMoveGame
 
@@ -92,6 +94,32 @@ class SnakesAndLadders(RollAndMoveGame):
             ("Board", "The classic layout: 9 ladders and 10 snakes on a 10 by 10 board. "
                       "There is no single official layout."),
         ),
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Moksha Patam", "ancient India"),
+            ("Saanp Seedhi", "Hindi"),
+            ("Gyan chauper", "Jain version, game of wisdom"),
+            ("Chutes and Ladders", "United States, Milton Bradley"),
+        ),
+        variants=(
+            ("Chutes and Ladders", "The US edition uses a 10x10 board and a spinner instead"
+                                   " of a die."),
+            ("Toboggan runs", "The Canadian version has toboggan runs instead of snakes."),
+            ("Exact roll", "You must roll the exact number to reach the final square."),
+            ("Adders-and-Ladders", "A skill-based variant from Winning Ways. It uses shared"
+                                   " tokens and no die."),
+        ),
+        facts=(
+            ("Ancient origin", "The game began in ancient India as Moksha Patam. Indian "
+                               "boards had more snakes than ladders."),
+            ("Victorian England", "It reached the United Kingdom in the 1890s. F. H. Ayres "
+                                  "registered the earliest known English version in October"
+                                  " 1892."),
+            ("Milton Bradley", "Milton Bradley released Chutes and Ladders in 1943."),
+        ),
+        source="https://en.wikipedia.org/wiki/Snakes_and_ladders",
     )
 
     models = (
@@ -337,6 +365,6 @@ class SnakesAndLadders(RollAndMoveGame):
                 caption=f"{roller} rolled" if s.fresh else "Last roll"))
         players = self.scoreboard(
             s, viewer,
-            score=lambda i: "start" if s.pos[i] == 0 else f"square {s.pos[i]}",
-            sub=lambda i: f"{LAST - s.pos[i]} to go")
+            score=lambda i: s.pos[i],
+            sub=lambda i: "at the start" if s.pos[i] == 0 else f"square, {LAST - s.pos[i]} to go")
         return scene.scene(parts, players=players, status=self.status(s, viewer))

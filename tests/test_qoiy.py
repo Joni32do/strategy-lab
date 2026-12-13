@@ -1,4 +1,4 @@
-"""Qwixx: the published rules as a checklist (ported from the old gym env tests)."""
+"""Qoiy: the published rules as a checklist (ported from the old gym env tests)."""
 
 from __future__ import annotations
 
@@ -10,15 +10,15 @@ import pytest
 
 from strategy_lab.core import CHANCE
 from strategy_lab.core.match import simulate
-from strategy_lab.games.qwixx import (
-    LAST_COL, LOCK_BIT, PASS, Qwixx, col_of, frontier, parse, triangle,
+from strategy_lab.games.qoiy import (
+    LAST_COL, LOCK_BIT, PASS, Qoiy, col_of, frontier, parse, triangle,
     value_at)
 
 RED, YELLOW, GREEN, BLUE = range(4)
 
 
 def make(players=4, **kw):
-    return Qwixx(players=players, **kw)
+    return Qoiy(players=players, **kw)
 
 
 def white(g, dice, turn=0, locked=(), marks=None, penalties=None):
@@ -287,7 +287,7 @@ def test_players_parameter_and_seat_rotation():
         g = make(players=n)
         assert g.num_players == n and len(g.initial_state().marks) == n
     with pytest.raises(ValueError):
-        Qwixx(players=6)
+        Qoiy(players=6)
     g = make(players=2)
     s = white(g, [3, 4, 1, 1, 1, 1], turn=1)
     assert s.to_move == 1
@@ -351,10 +351,10 @@ def test_cheapest_cross_and_best_row():
 
 
 def test_cards_and_bots_are_consistent():
-    ids = {c.id for c in Qwixx.cards()}
+    ids = {c.id for c in Qoiy.cards()}
     assert {"lock", "no-fourth", "skip-0", "skip-1", "skip-2", "skip-3", "cheapest",
             "best-row"} <= ids
-    for b in Qwixx().bots:
+    for b in Qoiy().bots:
         assert set(b.cards) <= ids
 
 

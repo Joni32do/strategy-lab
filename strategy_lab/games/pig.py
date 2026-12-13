@@ -32,7 +32,9 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, avoid, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, avoid, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceGame, DiceState
 
@@ -99,6 +101,28 @@ class Pig(DiceGame):
             ("Empty hold", "You may hold before your first roll of a turn. It only passes "
                            "the dice and gains nothing. The classic rules offer hold only "
                            "after a roll."),
+        ),
+        source="https://en.wikipedia.org/wiki/Pig_(dice_game)",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Pig Dice", "commercial two-dice version"),
+            ("Skunk", "large-group version, also called Think"),
+            ("Hog", "version with any number of dice"),
+        ),
+        variants=(
+            ("Two-Dice Pig", "A single 1 ends the turn with no score. Two 1s wipe out your "
+                             "whole score."),
+            ("Skunk", "Played in five rounds. Scores are kept in columns labeled S, K, U, "
+                      "N, K."),
+            ("Hog", "Roll any number of dice. A 1 on any die scores zero for the turn."),
+            ("Pass the Pigs", "A commercial game that uses two model pigs instead of dice."),
+        ),
+        facts=(
+            ("First in print", "John Scarne described Pig in 1945 in his book Scarne on Dice."),
+            ("Solved", "Todd W. Neller computed optimal play for two-player Pig. Clifton G."
+                       " M. Presser visualized it in 2001."),
         ),
         source="https://en.wikipedia.org/wiki/Pig_(dice_game)",
     )

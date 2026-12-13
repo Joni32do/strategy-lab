@@ -17,7 +17,7 @@ forgive, defect on the last round) and the four classic partners.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Param, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Model, Param, Rulebook, Trivia, pick
 from strategy_lab.families.matrix import MatrixGame
 
 COOPERATE, DEFECT = 0, 1
@@ -57,6 +57,34 @@ class PrisonersDilemma(MatrixGame):
                              "without seeing it. Then the round is revealed."),
             ("Known length", "Both players know how many rounds there are. That matters "
                              "in the last round, when nothing is left to punish a defection."),
+        ),
+        source="https://en.wikipedia.org/wiki/Prisoner%27s_dilemma",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Gefangenendilemma", "German"),
+            ("Dilemme du prisonnier", "French"),
+            ("Dilema del prisionero", "Spanish"),
+            ("Peace-war game", "name of the iterated version"),
+        ),
+        variants=(
+            ("Iterated", "Players repeat the game and remember earlier rounds."),
+            ("Tit for tat", "Anatol Rapoport submitted it. It cooperates first, then copies"
+                            " the opponent's last move. It won Axelrod's tournament in 4 "
+                            "lines of BASIC."),
+            ("Donation game", "A special case. Alexander Stewart and Joshua Plotkin proved "
+                              "a result about generous strategies in 2013."),
+            ("Friend or Foe", "A game show built on the same dilemma."),
+        ),
+        facts=(
+            ("Origin", "Merrill Flood and Melvin Dresher designed it in 1950 at the RAND "
+                       "Corporation. Albert W. Tucker later added the prison sentence story"
+                       " and the name."),
+            ("First test", "Armen Alchian and John Williams played it a hundred rounds and "
+                           "often cooperated."),
+            ("Axelrod", "Robert Axelrod reported his tournaments in his 1984 book The "
+                        "Evolution of Cooperation."),
         ),
         source="https://en.wikipedia.org/wiki/Prisoner%27s_dilemma",
     )

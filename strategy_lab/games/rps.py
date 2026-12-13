@@ -17,7 +17,7 @@ own habit (best-reply to your counts) is predictable too.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Param, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Param, Rulebook, Trivia, pick
 from strategy_lab.families.matrix import MatrixGame
 
 ROCK, PAPER, SCISSORS = 0, 1, 2
@@ -65,6 +65,32 @@ class RockPaperScissors(MatrixGame):
                              "without seeing it. Then the round is revealed."),
             ("Repeated game", "The same one-round game is played again and again, so "
                               "patterns in your choices can be counted and punished."),
+        ),
+        source="https://en.wikipedia.org/wiki/Rock_paper_scissors",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Schere, Stein, Papier", "German"),
+            ("Schnick, Schnack, Schnuck", "German"),
+            ("Chi-fou-mi", "French"),
+            ("Jan-ken-pon", "Japanese"),
+            ("Gawi-bawi-bo", "Korean"),
+        ),
+        variants=(
+            ("Lizard Spock", "Rock paper scissors lizard Spock adds two weapons for five in"
+                             " total."),
+            ("Minus one", "A Korean version where each player removes one hand. It appeared"
+                          " in Squid Game season 2."),
+            ("Yakyuken", "A Japanese strip version."),
+        ),
+        facts=(
+            ("First mention", "Xie Zhaozhe wrote about it around 1600 in Wuzazu. He claimed"
+                              " the game dated to the Han dynasty."),
+            ("Japan", "Mushi-ken from 1809 is the earliest Japanese version. Jan-ken took "
+                      "its modern form in the late 19th century."),
+            ("Tournaments", "The World Rock Paper Scissors Society held professional "
+                            "tournaments from 2002 to 2009."),
         ),
         source="https://en.wikipedia.org/wiki/Rock_paper_scissors",
     )

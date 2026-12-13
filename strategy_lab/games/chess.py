@@ -34,7 +34,9 @@ from functools import lru_cache
 import pyspiel
 from pyspiel import chess as spiel_chess
 
-from strategy_lab.core import Bot, Challenge, Model, Rulebook, SearchPolicy, pick, avoid, scene
+from strategy_lab.core import (
+    Bot, Challenge, Model, Rulebook, Trivia, SearchPolicy, pick, avoid, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.external import SpielGame
 
@@ -114,6 +116,29 @@ class Chess(SpielGame):
             ("Move cap", "A game that lasts 400 plies is scored as a draw."),
         ),
         source="https://handbook.fide.com/chapter/E012023",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Schach", "German"),
+            ("Chaturanga", "India, 7th century"),
+            ("Chatrang", "Sasanian Persia"),
+            ("Shatranj", "Muslim world"),
+            ("Mad Queen Chess", "late 15th century Europe"),
+        ),
+        variants=(
+            ("Chess960", "Bobby Fischer introduced it in 1996 in Buenos Aires. It has 960 "
+                         "starting setups."),
+            ("Xiangqi, shogi, janggi", "Related games that descend from chaturanga."),
+        ),
+        facts=(
+            ("Modern rules", "The modern rules emerged in Europe at the end of the 15th "
+                             "century."),
+            ("Deep Blue", "In 1997 Deep Blue became the first computer to win a match "
+                          "against a reigning world champion, Garry Kasparov."),
+            ("Unsolved", "Chess is not a solved game."),
+        ),
+        source="https://en.wikipedia.org/wiki/Chess",
     )
 
     models = (

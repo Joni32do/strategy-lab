@@ -19,7 +19,7 @@ step limits follow Gymnasium's registered time limits: 100 steps on 4x4 and
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Param, Rulebook
+from strategy_lab.core import Bot, Challenge, Model, Param, Rulebook, Trivia
 from strategy_lab.families.mdp import GridWorld
 
 MAPS = {
@@ -74,6 +74,27 @@ class FrozenLake(GridWorld):
                            "time limits Gymnasium registers for these maps. You can "
                            "change the limit."),
             ("Edges", "A move off the edge leaves you where you are."),
+        ),
+        source="https://gymnasium.farama.org/environments/toy_text/frozen_lake/",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("FrozenLake-v1", "Gymnasium id"),
+            ("Frozen Lake", "Gymnasium toy text environment"),
+        ),
+        variants=(
+            ("Not slippery", "With is_slippery set to False, the ice is not slippery."),
+            ("Map sizes", "Gymnasium ships a 4x4 and an 8x8 map."),
+            ("Random map", "With no map given, Gymnasium can generate a random 8x8 map with"
+                           " 80 percent frozen tiles."),
+        ),
+        facts=(
+            ("Slippery ice", "On slippery ice you move in the chosen direction with "
+                             "probability 1/3. Otherwise you move to one of the two "
+                             "perpendicular directions, 1/3 each."),
+            ("Versions", "Version v0 was the first release. Version v1 fixed reward bugs "
+                         "and added reward customization."),
         ),
         source="https://gymnasium.farama.org/environments/toy_text/frozen_lake/",
     )

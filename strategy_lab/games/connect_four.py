@@ -17,7 +17,7 @@ look 2 and 4 plies ahead, so they spot short tactics and miss long plans.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Rulebook, SearchPolicy, avoid, pick
+from strategy_lab.core import Bot, Challenge, Model, Rulebook, Trivia, SearchPolicy, avoid, pick
 from strategy_lab.families.board import MNKGame, MNKState
 
 
@@ -47,6 +47,32 @@ class ConnectFour(MNKGame):
             ("Perfect play", "With perfect play the first player wins by starting in the "
                              "middle column. Starting next to it draws, and starting in "
                              "the four outer columns loses."),
+        ),
+        source="https://en.wikipedia.org/wiki/Connect_Four",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Vier gewinnt", "German"),
+            ("Captain's Mistress", "English"),
+            ("Four Up", "English"),
+            ("Plot Four", "English"),
+            ("Gravitrips", "Soviet Union"),
+        ),
+        variants=(
+            ("PopOut", "You may remove discs from the bottom row."),
+            ("Pop 10", "Each player tries to set aside ten of their own discs."),
+            ("Five-in-a-Row", "Played on a 6x9 grid. You need five in a line."),
+        ),
+        facts=(
+            ("Inventor", "Howard Wexler created it, and Ned Strongin is also listed as a "
+                         "designer. Milton Bradley first sold it as Connect Four in "
+                         "February 1974."),
+            ("Solved", "James Dow Allen solved it on October 1, 1988. Victor Allis solved "
+                       "it independently on October 16, 1988."),
+            ("First player wins", "The first player wins by starting in the middle column, "
+                                  "on or before the 41st move. The 7x6 board has "
+                                  "4,531,985,219,092 possible positions."),
         ),
         source="https://en.wikipedia.org/wiki/Connect_Four",
     )

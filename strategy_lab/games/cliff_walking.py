@@ -19,7 +19,7 @@ As in Gymnasium, the map is not slippery unless you switch it on.
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Rulebook, pick
+from strategy_lab.core import Bot, Challenge, Model, Rulebook, Trivia, pick
 from strategy_lab.families.mdp import GridWorld
 
 
@@ -60,6 +60,24 @@ class CliffWalking(GridWorld):
                            "cannot go on forever."),
         ),
         source="http://incompleteideas.net/book/RLbook2020.pdf",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Cliff Walking", "Gymnasium toy text environment"),
+        ),
+        variants=(
+            ("Slippery", "Version v1 of the Gymnasium environment added a slippery option."),
+        ),
+        facts=(
+            ("Origin", "Gymnasium adapted it from Example 6.6 on page 132 of Sutton and "
+                       "Barto, Reinforcement Learning: An Introduction."),
+            ("Grid", "The world is 4x12. The start is at [3, 0], the goal at [3, 11] and "
+                     "the cliff along [3, 1..10]."),
+            ("Rewards", "Each step costs -1. Stepping off the cliff costs -100 and returns "
+                        "you to the start."),
+        ),
+        source="https://gymnasium.farama.org/environments/toy_text/cliff_walking/",
     )
 
     models = (

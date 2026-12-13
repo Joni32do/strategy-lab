@@ -1,11 +1,12 @@
-/* The shell around every page: the top bar (the map home link and the
- * settings), popover menus, modal, drawer, bottom sheet and toasts. Pages
+/* The shell around every page: the top bar (the map home link, feedback
+ * and the settings), popover menus, modal, drawer, bottom sheet and toasts. Pages
  * render into the outlet returned by initShell(). */
 
 import { clear, h } from '../dom.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
 import { SKINS, setSkin, skin } from '../skins/registry.js';
+import { openFeedback } from './feedback.js';
 
 let layers = null;
 
@@ -46,6 +47,7 @@ function drawHeader(header, handlers) {
     h('a.home', { href: '#/', title: 'Games', 'aria-label': 'Games' }, icon('map'), h('span.home-name', 'Strategy Lab')),
     h('span.grow'),
     store.dev ? h('span.chip.dev-chip', { title: 'Dev mode: edits reload live' }, icon('bolt'), 'dev') : null,
+    h('button.bar-btn', { title: 'Feedback', 'aria-label': 'Feedback', onclick: () => openFeedback() }, icon('feedback')),
     h('button.bar-btn', { 'data-pop': 'settings', title: 'Settings', 'aria-label': 'Settings',
       onclick: (e) => settingsMenu(e.currentTarget, handlers) }, icon('settings')),
   ].filter(Boolean));

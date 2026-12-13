@@ -89,6 +89,18 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 10px 6px 18px; }
 .sheet-body { overflow: auto; padding: 0 18px 18px; }
 
+/* Feedback sheet (ui/feedback.js). 16 px text: iOS zooms into smaller inputs. */
+.fb { display: grid; gap: 12px; }
+.fb-text {
+  width: 100%; min-height: 104px; padding: 10px 12px; resize: vertical;
+  font: 16px/1.4 var(--font-ui); color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--radius-lg);
+}
+.fb-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fb-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-attach { display: flex; align-items: center; gap: 8px; }
+.fb-send { justify-self: start; }
+
 /* ----------------------------------------------------------------- toasts */
 .toasts { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 90; display: grid; gap: 10px; width: min(380px, calc(100vw - 36px)); }
 .toast {
@@ -152,7 +164,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .game-page { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
 .game-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; min-height: 40px; }
 .game-title { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-.game-title h1 { font-size: clamp(20px, 2.6vw, 28px); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-title h1 { font-size: clamp(20px, 2.6vw, 28px); margin: 0; padding-right: 0.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb, var(--cc, var(--accent)) 18%, var(--surface)); color: var(--cc, var(--accent)); flex: none; }
 .title-icon .icon { width: 21px; height: 21px; }
 .view-switch .segmented button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
@@ -355,6 +367,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
 .rule-steps .md p { margin: 2px 0 0; color: var(--text-2); }
 .rule-extra { margin: 12px 0; }
 .rule-extra summary { cursor: pointer; font-weight: 600; }
+.trivia h4 { margin: 12px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.trivia ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--text-2); }
+.trivia-names { margin: 8px 0 0; line-height: 1.5; }
 .challenges { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
 .challenges li { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
 .challenges li span:first-of-type { flex: 1; }

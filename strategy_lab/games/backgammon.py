@@ -50,7 +50,9 @@ import re
 
 import pyspiel
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, SearchPolicy, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, SearchPolicy, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.external import SpielGame
 
@@ -190,6 +192,33 @@ class Backgammon(SpielGame):
                                  "lab plays single games and does not use the cube."),
         ),
         source="https://www.bkgm.com/rules.html",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Tavla", "Turkish"),
+            ("Tavli", "Greek"),
+            ("Shesh besh", "Eastern Mediterranean"),
+            ("Tables", "old English name"),
+        ),
+        variants=(
+            ("Acey-deucey", "You start with no pieces on the board and must enter them. A "
+                            "1-2 roll and doubles give special advantages."),
+            ("Hypergammon", "Each player has only three pieces."),
+            ("Nard", "A Persian game. All 15 pieces start on the 24-point and cannot be hit."),
+            ("Plakoto, Fevga, Portes", "Three Greek tables games, usually played together "
+                                       "as Tavli."),
+        ),
+        facts=(
+            ("First mention", "The earliest mention is a 1647 letter by James Howell, who "
+                              "spelled it Baggammon."),
+            ("Doubling cube", "The doubling cube first appeared in the 1920s in New York "
+                              "City."),
+            ("Hypergammon solved", "Hugh Sconyers solved Hypergammon around 1994. He found "
+                                   "exact equities for all cube positions across its 32 "
+                                   "million positions."),
+        ),
+        source="https://en.wikipedia.org/wiki/Backgammon",
     )
 
     models = (

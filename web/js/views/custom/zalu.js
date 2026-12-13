@@ -1,5 +1,5 @@
-/* AzulView: factory displays, the center and one board per player (scene
- * part "azul", emitted by strategy_lab/games/azul.py).
+/* ZaluView: factory displays, the center and one board per player (scene
+ * part "zalu", emitted by strategy_lab/games/zalu.py).
  *
  * Part: {factories: [[{color, n, action}]], center: [{color, n, action}],
  *        marker, held: {color, n, seat}, boards: [{seat, title, score,
@@ -19,8 +19,8 @@ function tile(color, extra = '') {
   return h(`span.az-tile.az-${color}${extra}`);
 }
 
-export class AzulView extends View {
-  static type = 'azul';
+export class ZaluView extends View {
+  static type = 'zalu';
 
   render(part) {
     const root = h('div.az', { class: part.fresh ? 'fresh' : '' });
@@ -126,4 +126,4 @@ export class AzulView extends View {
     return el;
   }
 }
-registerView(AzulView);
+registerView(ZaluView);

@@ -9,6 +9,7 @@ Plain ES modules, no build step, served by Flask from `web/`.
 | `js/ui/gallery.js` | game tiles in learning-path order, grouped by chapter color |
 | `js/ui/game-page.js` | Play view, undo, replay, the rules and lenses panel |
 | `js/ui/lab-view.js` | Lab view: strategy (cards or weights), runs, highlight window |
+| `js/ui/feedback.js` | feedback sheet: a prefilled GitHub issue with the replay (`scripts/feedback.py` reads it) |
 | `js/ui/level.js` | bot difficulty as one symbol (hollow circle to double ring) |
 | `js/ui/cheatsheet.js` | concept cards drawer (KaTeX formulas) |
 | `js/ui/history-page.js` | profile, records, replays |

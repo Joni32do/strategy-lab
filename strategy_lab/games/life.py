@@ -29,7 +29,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Rulebook, avoid, pick, scene
+from strategy_lab.core import CHANCE, Bot, Challenge, Model, Rulebook, Trivia, avoid, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceState, RollAndMoveGame
 
@@ -138,6 +138,32 @@ class Life(RollAndMoveGame):
             ("No interaction", "The players never affect each other, so each choice is a pure "
                                "risk and reward decision about your own bank balance."),
         ),
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Spiel des Lebens", "German"),
+            ("Destins", "French"),
+            ("Levensweg", "Dutch"),
+            ("El juego de la vida", "Spanish"),
+            ("Jinsei Game", "Japanese"),
+        ),
+        variants=(
+            ("Life Tiles", "The 1991 edition added tiles that reward good behavior. The "
+                           "2013 edition removed them."),
+            ("Less chance", "An updated 2005 version reduced the role of chance."),
+            ("Pets", "The 2017 edition added green pegs for pets."),
+            ("Tie-ins", "Themed editions include Star Wars: A Jedi's Path (2002) and The "
+                        "Simpsons (2004)."),
+        ),
+        facts=(
+            ("First game", "Milton Bradley created The Checkered Game of Life in 1860. It "
+                           "was his first game and he was a lithographer. It sold 45,000 "
+                           "copies in its first year."),
+            ("Modern version", "Reuben Klamer and Bill Markham co-designed the 1960 "
+                               "version, 100 years after the original."),
+        ),
+        source="https://en.wikipedia.org/wiki/The_Game_of_Life",
     )
 
     models = (

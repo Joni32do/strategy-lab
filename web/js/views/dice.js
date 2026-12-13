@@ -1,4 +1,4 @@
-/* DiceView: a row of dice with pips; colored dice for Qwixx, held dice,
+/* DiceView: a row of dice with pips; colored dice for Qoiy, held dice,
  * clickable dice (pick one in Snakes & Ladders), and a roll animation.
  *
  * Part: {view: "dice", dice: [{value, sides, tone, held, action, label}],

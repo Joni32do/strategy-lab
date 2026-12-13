@@ -97,7 +97,7 @@ from catanatron.state_functions import (
     get_visible_victory_points, player_has_rolled, player_num_resource_cards)
 
 from strategy_lab.core import (
-    CHANCE, Bot, Challenge, Game, Model, Param, Policy, Rulebook, avoid, pick, scene)
+    CHANCE, Bot, Challenge, Game, Model, Param, Policy, Rulebook, Trivia, avoid, pick, scene)
 from strategy_lab.core.game import Action as LabAction
 from strategy_lab.games.catan import board as geo
 from strategy_lab.games.catan.actions import (
@@ -260,6 +260,28 @@ class Catan(Game):
             ("No partner restriction", "Offers go to all other players at once."),
         ),
         source="https://www.catan.com/understand-catan/game-rules",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Die Siedler von Catan", "German original title"),
+            ("The Settlers of Catan", "English"),
+            ("Settlers", "common short name"),
+        ),
+        variants=(
+            ("Seafarers", "A 1997 expansion, later retitled Catan: Seafarers."),
+            ("Cities and Knights", "A 1998 expansion, later retitled Catan: Cities and "
+                                   "Knights."),
+            ("Catan Dice Game", "A 2007 dice version."),
+            ("Rivals for Catan", "A 2010 spin-off."),
+        ),
+        facts=(
+            ("Origin", "Klaus Teuber designed it. Franckh-Kosmos Verlag first published it "
+                       "in Germany in 1995."),
+            ("Award", "It won the Spiel des Jahres in 1995."),
+            ("Sales", "By 2020 more than 32 million boxed sets had sold in 40 languages."),
+        ),
+        source="https://en.wikipedia.org/wiki/Catan",
     )
 
     models = (

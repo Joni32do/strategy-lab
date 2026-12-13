@@ -24,6 +24,8 @@ uv run python -m strategy_lab serve --dev      # http://127.0.0.1:8000
   run it against a bot over 20 to 300 games and watch the highlights.
 - **Your history**: every finished game is kept in `data/history.jsonl`,
   with records per game and replays.
+- **Trivia**: other names, variations and history of every game, folded
+  under its rules.
 - **Lenses**: Cards, Odds, Game tree, Nash, Learn, Model and Trading.
 - **Skins**: Paper (hand-drawn, default), Lab (dark) and Minimal (characters only).
 - **Engines**: native Python games, plus adapters for
@@ -36,11 +38,13 @@ uv run python -m strategy_lab serve --dev      # http://127.0.0.1:8000
 ```
 Game                       strategy_lab/core/game.py (OpenSpiel-shaped API)
  +- MNKGame                k in a row: Tic-Tac-Toe, Connect Four
- +- DiceGame               Pig, Qwixx, Azul (a bag of tiles)
+ +- DiceGame               Pig, Qoiy, Zalu (a bag of tiles), Liar's Dice
  |   +- RollAndMoveGame    Snakes & Ladders, Mensch aergere dich nicht, ...
  +- MatrixGame             Rock-Paper-Scissors, Prisoner's Dilemma, ...
  +- SinglePlayerGame       bandit, FrozenLake, Cliff Walking
+ +- CardTable              Mau-Mau (and on OpenSpiel: Kuhn poker, Skat, Doppelkopf)
  +- SpielGame / GymGame    external engines
+ +- (standalone)           Nim, Reversi, Mancala, Dots and Boxes, Bulls and Cows
 ```
 
 Views follow the same idea in the browser: `GridView`, `DiceView`,
@@ -56,6 +60,17 @@ uv run python -m strategy_lab check my_game   # conformance tests
 
 Saving the file restarts the server and replays your open game under the
 new rules. See `docs/adding-a-game.md`.
+
+## Feedback while playing
+
+The speech bubble in the top bar opens a short form. It becomes a GitHub
+issue labeled `feedback`, with the game, the app version and the replay
+of the game on screen attached. Read and replay them with:
+
+```bash
+uv run python scripts/feedback.py        # open feedback issues
+uv run python scripts/feedback.py 12     # issue 12 with its position rebuilt
+```
 
 ## Documentation and tests
 

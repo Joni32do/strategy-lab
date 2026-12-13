@@ -28,6 +28,7 @@ import { ensureViews, viewClass } from '../views/registry.js';
 import { lensClass } from '../lenses/registry.js';
 import { conceptName } from '../lenses/lens.js';
 import { md } from '../text.js';
+import { setFeedbackContext } from './feedback.js';
 import { closeSheet, sheet, toast } from './shell.js';
 import { openCheatsheet } from './cheatsheet.js';
 import { confetti } from './celebrate.js';
@@ -66,6 +67,7 @@ export class GamePage {
     this.meta = store.gameMeta(this.id) || {};
     if (this.meta.unlocked === false) { this.lockedScreen(); return; }
     this.build();
+    setFeedbackContext(() => this.feedbackContext());
     this.offs = [
       store.on('reloaded', () => this.reloadRules()),
       store.on('skin', () => { this.views = []; if (this.state) this.render(this.state); }),
@@ -85,6 +87,7 @@ export class GamePage {
 
   unmount() {
     this.alive = false;
+    setFeedbackContext(null);
     this.labView?.stop();
     this.fitter?.disconnect();
     (this.offs || []).forEach((f) => f());
@@ -93,6 +96,13 @@ export class GamePage {
   }
 
   key() { return `lab.session.v1.${this.id}`; }
+
+  /* For the feedback sheet: the game, the view and the session on screen
+   * (in the Lab, the replayed highlight). */
+  feedbackContext() {
+    const extra = this.view === 'lab' && this.labView ? this.labView.snapshot() : {};
+    return { id: this.id, name: this.detail.name, view: this.view, sess: this.sess, extra };
+  }
 
   lockedScreen() {
     this.el.append(h('div.page.narrow.locked-screen', icon('lock', { size: 40 }), h('h2', this.detail.name),
@@ -660,7 +670,22 @@ export class GamePage {
         h('ul', rb.extra.map((s) => h('li', h('strong', s.title), md(s.text))))));
     }
     if (rb.source) box.append(h('p.small', h('a', { href: rb.source, target: '_blank', rel: 'noopener' }, icon('book'), ' Official rules')));
+    const tv = this.triviaBox();
+    if (tv) box.append(tv);
     return box;
+  }
+
+  /* Other names, variations and history, folded under the rules. */
+  triviaBox() {
+    const tv = this.detail.trivia;
+    if (!tv || !(tv.names.length || tv.variants.length || tv.facts.length)) return null;
+    const item = (s) => h('li', h('strong', `${s.title}: `), s.text);
+    return h('details.rule-extra.trivia', h('summary', 'Trivia'),
+      tv.names.length ? h('p.trivia-names', h('span.muted', 'Also known as '),
+        tv.names.map((n, i) => [i ? ', ' : '', h('strong', n.name), n.where ? h('span.muted', ` (${n.where})`) : null])) : null,
+      tv.variants.length ? [h('h4', 'Variations'), h('ul', tv.variants.map(item))] : null,
+      tv.facts.length ? [h('h4', 'Facts'), h('ul', tv.facts.map(item))] : null,
+      tv.source ? h('p.small', h('a', { href: tv.source, target: '_blank', rel: 'noopener' }, 'Source')) : null);
   }
 
   goalsPanel() {

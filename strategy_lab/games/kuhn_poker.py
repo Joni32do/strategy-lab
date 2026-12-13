@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import pyspiel
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Policy, Rulebook, pick, scene
+from strategy_lab.core import CHANCE, Bot, Challenge, Model, Policy, Rulebook, Trivia, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.cards import CardTableGame, TableView
 
@@ -110,6 +110,27 @@ class KuhnPoker(CardTableGame):
                         "Check or Fold, Bet is Bet or Call."),
             ("Showdown only", "The other player's card is shown only if there is a "
                               "showdown. After a fold it stays hidden."),
+        ),
+        source="https://en.wikipedia.org/wiki/Kuhn_poker",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Simplified Two-Person Poker", "title of Kuhn's 1950 paper"),
+        ),
+        variants=(
+            ("3-player Kuhn poker", "Nick Abou Risk and Duane Szafron introduced it in "
+                                    "2010. It uses a four-card deck and deals three cards."),
+            ("Bigger versions", "Others added a larger deck, more players or more betting "
+                                "rounds."),
+        ),
+        facts=(
+            ("Origin", "Harold W. Kuhn created it as a simple model of a zero-sum, two-"
+                       "player game with hidden information. His paper dates from 1950."),
+            ("Value", "The game has a mixed-strategy Nash equilibrium and no pure one. The "
+                      "game value is -1/18 per hand for the first player."),
+            ("Many equilibria", "Kuhn showed that the first player has infinitely many "
+                                "equilibrium strategies, governed by a single parameter."),
         ),
         source="https://en.wikipedia.org/wiki/Kuhn_poker",
     )

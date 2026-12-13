@@ -1,4 +1,4 @@
-"""Azul: the published rules as a checklist (examples from the rulebook)."""
+"""Zalu: the published rules as a checklist (examples from the rulebook)."""
 
 from __future__ import annotations
 
@@ -8,15 +8,15 @@ import random
 
 from strategy_lab.core import CHANCE
 from strategy_lab.core.match import simulate
-from strategy_lab.games.azul import (
-    COLORS, FLOOR, MARKER, Azul, bit, floor_penalty, full_rows, tile_points, wall_col,
+from strategy_lab.games.zalu import (
+    COLORS, FLOOR, MARKER, Zalu, bit, floor_penalty, full_rows, tile_points, wall_col,
     wall_color)
 
 BLUE, YELLOW, RED, BLACK, WHITE = range(5)
 
 
 def make(players=2):
-    return Azul(players=players)
+    return Zalu(players=players)
 
 
 def offer(g, factories, center=(), marker=True, turn=0):

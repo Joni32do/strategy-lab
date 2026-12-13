@@ -33,7 +33,7 @@ actions as a ``scene.buttons`` part (``0`` push left, ``1`` push right).
 
 from __future__ import annotations
 
-from strategy_lab.core import Bot, Challenge, Model, Rulebook, avoid, pick, scene
+from strategy_lab.core import Bot, Challenge, Model, Rulebook, Trivia, avoid, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.external import GymGame, GymState
 
@@ -74,6 +74,26 @@ class CartPole(GymGame):
         extra=(
             ("Start", "The first state is drawn at random (small numbers around zero). "
                       "The lab records that draw as a seed, so a game replays exactly."),
+        ),
+        source="https://gymnasium.farama.org/environments/classic_control/cart_pole/",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("Cart-pole problem", "Barto, Sutton and Anderson"),
+        ),
+        variants=(
+            ("Version v0", "The first release truncates episodes after 200 steps."),
+            ("Version v1", "Episodes run up to 500 steps."),
+            ("Sutton-Barto reward", "An option gives 0 for each step and -1 when the "
+                                    "episode ends."),
+        ),
+        facts=(
+            ("Source", "Gymnasium follows the cart-pole problem from the paper by Barto, "
+                       "Sutton and Anderson on neuronlike adaptive elements."),
+            ("Limits", "An episode ends when the pole leans past 12 degrees or the cart "
+                       "leaves 2.4 units from the center."),
+            ("Reward", "The default reward is +1 for every step, including the last."),
         ),
         source="https://gymnasium.farama.org/environments/classic_control/cart_pole/",
     )

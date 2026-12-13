@@ -1,7 +1,8 @@
-"""Azul: draft tiles from shared factories, tile your wall, avoid the floor.
+"""Zalu: draft tiles from shared factories, tile your wall, avoid the floor.
 
-The published Plan B Games rules (linked in the rulebook), colored wall side,
-for two to four players.
+The lab's name for Azul (Michael Kiesling, Plan B Games, 2017), a private
+tribute. It follows the published Plan B Games rules (linked in the
+rulebook), colored wall side, for two to four players.
 
 The table
 ---------
@@ -48,7 +49,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, avoid, pick, scene
+from strategy_lab.core import (
+    CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, avoid, pick, scene,
+)
 from strategy_lab.core.game import Action
 from strategy_lab.families.dice import DiceGame, DiceState
 
@@ -156,7 +159,7 @@ class Plan:
 
 
 @dataclass(kw_only=True)
-class AzulState(DiceState):
+class ZaluState(DiceState):
     bag: list[int] = field(default_factory=lambda: [TILES_PER_COLOR] * SIZE)
     lid: list[int] = field(default_factory=lambda: [0] * SIZE)
     #: ``factories[i][color]``: tile counts on factory display ``i``.
@@ -188,9 +191,9 @@ class AzulState(DiceState):
     over: bool = False
 
 
-class Azul(DiceGame):
-    id = "azul"
-    name = "Azul"
+class Zalu(DiceGame):
+    id = "zalu"
+    name = "Zalu"
     icon = "gem"
     tagline = "Draft tiles from a shared bag. Every pick changes what is left."
     chapter = "dice-and-choice"
@@ -251,6 +254,26 @@ class Azul(DiceGame):
         source="https://tesera.ru/images/items/1108676/EN-Azul-Rules.pdf",
     )
 
+    trivia = Trivia(
+        names=(
+            ("Azul", "original name"),
+        ),
+        variants=(
+            ("Stained Glass of Sintra", "A late 2018 sequel with two-sided stained-glass "
+                                        "panes and a movement pawn."),
+            ("Summer Pavilion", "A late 2019 sequel with a wild color that changes each "
+                                "round."),
+            ("Queen's Garden", "A 2022 sequel with hexagonal tiles."),
+            ("Azul Duel", "A 2025 version built for two players."),
+        ),
+        facts=(
+            ("Designer", "Michael Kiesling designed Azul. Plan B Games published it in 2017."),
+            ("Name", "The tiles follow Portuguese azulejos. Azul is Portuguese for blue."),
+            ("Award", "Azul won the Spiel des Jahres in 2018."),
+        ),
+        source="https://en.wikipedia.org/wiki/Azul_(board_game)",
+    )
+
     models = (
         Model("own", "Your board and the offer", "approx",
               state="your pattern lines, wall, floor and score, plus the tiles in the "
@@ -308,43 +331,43 @@ class Azul(DiceGame):
         self.num_factories = FACTORIES[self.num_players]
 
     # ------------------------------------------------------------------ rules
-    def initial_state(self) -> AzulState:
+    def initial_state(self) -> ZaluState:
         n = self.num_players
-        s = AzulState(factories=[[0] * SIZE for _ in range(self.num_factories)],
+        s = ZaluState(factories=[[0] * SIZE for _ in range(self.num_factories)],
                       line_color=[[-1] * SIZE for _ in range(n)],
                       line_count=[[0] * SIZE for _ in range(n)],
                       walls=[0] * n, floors=[[] for _ in range(n)], scores=[0] * n)
         s.to_move = CHANCE
         return s
 
-    def is_terminal(self, s: AzulState) -> bool:
+    def is_terminal(self, s: ZaluState) -> bool:
         return s.over
 
-    def tiebreak(self, s: AzulState, seat: int) -> tuple[int, int]:
+    def tiebreak(self, s: ZaluState, seat: int) -> tuple[int, int]:
         return s.scores[seat], full_rows(s.walls[seat])
 
-    def returns(self, s: AzulState) -> list[float]:
+    def returns(self, s: ZaluState) -> list[float]:
         return self.returns_from_scores([self.tiebreak(s, i) for i in range(self.num_players)])
 
-    def timeout_returns(self, s: AzulState) -> list[float]:
+    def timeout_returns(self, s: ZaluState) -> list[float]:
         return self.returns(s)
 
-    def chance_outcomes(self, s: AzulState) -> list[tuple[Action, float]]:
+    def chance_outcomes(self, s: ZaluState) -> list[tuple[Action, float]]:
         total = sum(s.bag)
         return [(COLORS[k], n / total) for k, n in enumerate(s.bag) if n]
 
-    def sources(self, s: AzulState) -> list[tuple[int, list[int]]]:
+    def sources(self, s: ZaluState) -> list[tuple[int, list[int]]]:
         """``(source, counts)`` for each factory and the center (source ``-1``)."""
         return list(enumerate(s.factories)) + [(-1, s.center)]
 
-    def can_place(self, s: AzulState, seat: int, line: int, color: int) -> bool:
+    def can_place(self, s: ZaluState, seat: int, line: int, color: int) -> bool:
         if has(s.walls[seat], line, wall_col(line, color)):
             return False
         if s.line_color[seat][line] not in (-1, color):
             return False
         return s.line_count[seat][line] < line + 1
 
-    def legal_actions(self, s: AzulState) -> list[Action]:
+    def legal_actions(self, s: ZaluState) -> list[Action]:
         if s.stage == "take":
             return [take_action(src, k) for src, counts in self.sources(s)
                     for k in range(SIZE) if counts[k]]
@@ -353,14 +376,14 @@ class Azul(DiceGame):
                 if self.can_place(s, s.to_move, r, color)] + [FLOOR_ACTION]
 
     # ---- flow
-    def resolve_chance(self, s: AzulState, a: Action) -> None:
+    def resolve_chance(self, s: ZaluState, a: Action) -> None:
         k = COLORS.index(str(a))
         s.bag[k] -= 1
         s.factories[s.filled // PER_FACTORY][k] += 1
         s.filled += 1
         self._continue_fill(s)
 
-    def _continue_fill(self, s: AzulState) -> None:
+    def _continue_fill(self, s: ZaluState) -> None:
         if s.filled < PER_FACTORY * self.num_factories:
             if not sum(s.bag):
                 s.bag, s.lid = s.lid, [0] * SIZE      # refill the bag from the lid
@@ -368,7 +391,7 @@ class Azul(DiceGame):
                 return                                # draw the next tile
         self._start_offer(s)
 
-    def _start_offer(self, s: AzulState) -> None:
+    def _start_offer(self, s: ZaluState) -> None:
         if not any(sum(f) for f in s.factories):
             self._finish(s)                           # not a single tile left anywhere
             return
@@ -377,7 +400,7 @@ class Azul(DiceGame):
         s.next_starter = -1
         s.turn = s.to_move = s.starter
 
-    def play(self, s: AzulState, a: Action) -> None:
+    def play(self, s: ZaluState, a: Action) -> None:
         seat = s.to_move
         if s.stage == "take":
             src, k = parse_take(a)
@@ -413,7 +436,7 @@ class Azul(DiceGame):
         else:
             self._tile_walls(s)
 
-    def _drop(self, s: AzulState, seat: int, color: int, n: int) -> None:
+    def _drop(self, s: ZaluState, seat: int, color: int, n: int) -> None:
         """Put ``n`` tiles on the floor; what does not fit goes to the lid."""
         floor = s.floors[seat]
         for _ in range(n):
@@ -422,7 +445,7 @@ class Azul(DiceGame):
             elif color != MARKER:
                 s.lid[color] += 1
 
-    def _tile_walls(self, s: AzulState) -> None:
+    def _tile_walls(self, s: ZaluState) -> None:
         s.report = []
         for seat in range(self.num_players):
             gain, tiles = 0, []
@@ -461,7 +484,7 @@ class Azul(DiceGame):
         s.to_move = CHANCE
         self._continue_fill(s)
 
-    def _finish(self, s: AzulState) -> None:
+    def _finish(self, s: ZaluState) -> None:
         s.bonus = [self.end_bonus(w) for w in s.walls]
         for seat, b in enumerate(s.bonus):
             s.scores[seat] += b
@@ -473,7 +496,7 @@ class Azul(DiceGame):
                 + COLOR_BONUS * full_colors(wall))
 
     # ------------------------------------------------------------ analysis hooks
-    def key(self, s: AzulState):
+    def key(self, s: ZaluState):
         return (tuple(s.bag), tuple(s.lid), tuple(tuple(f) for f in s.factories),
                 tuple(s.center), s.marker_in_center,
                 tuple(tuple(c) for c in s.line_color), tuple(tuple(c) for c in s.line_count),
@@ -481,7 +504,7 @@ class Azul(DiceGame):
                 s.starter, s.next_starter, s.stage, s.filled, s.held, s.turn, s.to_move,
                 s.over)
 
-    def heuristic(self, s: AzulState, player: int) -> float:
+    def heuristic(self, s: ZaluState, player: int) -> float:
         def value(seat: int) -> float:
             v = s.scores[seat] - floor_penalty(len(s.floors[seat]))
             for r in range(SIZE):
@@ -493,7 +516,7 @@ class Azul(DiceGame):
         return self.squash(mine - rest, 20)
 
     # --------------------------------------------------------------- rule cards
-    def plans(self, s: AzulState, seat: int) -> list[Plan]:
+    def plans(self, s: ZaluState, seat: int) -> list[Plan]:
         """Every take (in the take stage) combined with every legal placement."""
         if s.stage == "place":
             options = [(None, s.held[0], s.held[1], False)]
@@ -517,7 +540,7 @@ class Azul(DiceGame):
             out.append(Plan(take, FLOOR_ACTION, k, None, n + marker, False, 0, n))
         return out
 
-    def _choose(self, s: AzulState, candidates, player: int, plans: list[Plan], rank):
+    def _choose(self, s: ZaluState, candidates, player: int, plans: list[Plan], rank):
         """The current-stage action of the best-ranked plan among ``candidates``."""
         stage_take = s.stage == "take"
         live = [p for p in plans if (p.take if stage_take else p.place) in candidates]
@@ -526,12 +549,12 @@ class Azul(DiceGame):
         best = max(live, key=rank)
         return best.take if stage_take else best.place
 
-    def _clean_plans(self, s: AzulState, player: int) -> list[Plan]:
+    def _clean_plans(self, s: ZaluState, player: int) -> list[Plan]:
         return [p for p in self.plans(s, player) if p.line is not None and p.floor == 0]
 
     @avoid("no-floor", "Keep the floor clean",
            "Never drop tiles on the floor when a move without floor tiles exists.", "shield")
-    def card_no_floor(self, s: AzulState, action, player):
+    def card_no_floor(self, s: ZaluState, action, player):
         plans = self.plans(s, player)
         if s.stage == "take":
             mine = [p for p in plans if p.take == action]
@@ -542,41 +565,41 @@ class Azul(DiceGame):
     @avoid("no-marker", "Leave the marker",
            "Do not be the first to take from the center. The marker costs a floor space.",
            "barrier")
-    def card_no_marker(self, s: AzulState, action, player):
+    def card_no_marker(self, s: ZaluState, action, player):
         return s.stage == "take" and s.marker_in_center and str(action).startswith(CENTER + ":")
 
     @pick("complete", "Finish a line",
           "Fill a pattern line to the end so it reaches the wall this round. Among those, "
           "pick the one whose wall tile scores most.", "check")
-    def card_complete(self, s: AzulState, candidates, player, rng):
+    def card_complete(self, s: ZaluState, candidates, player, rng):
         plans = [p for p in self.plans(s, player) if p.completes]
         return self._choose(s, candidates, player, plans,
                             lambda p: (p.points, -p.floor, -p.line))
 
     @pick("big-grab", "Take the most",
           "Take the biggest pile and put it where the fewest tiles fall to the floor.", "coin")
-    def card_big_grab(self, s: AzulState, candidates, player, rng):
+    def card_big_grab(self, s: ZaluState, candidates, player, rng):
         return self._choose(s, candidates, player, self.plans(s, player),
                             lambda p: (p.tiles - p.floor, -p.floor, p.line is not None))
 
     @pick("short-first", "Short lines first",
           "Place in the shortest pattern line that holds all your tiles. Short lines fill "
           "fast and score early.", "ladder")
-    def card_short_first(self, s: AzulState, candidates, player, rng):
+    def card_short_first(self, s: ZaluState, candidates, player, rng):
         return self._choose(s, candidates, player, self._clean_plans(s, player),
                             lambda p: (-p.line, p.tiles))
 
     @pick("plan-wall", "Build next to your tiles",
           "Place where the wall tile will touch the most tiles once the line is full.",
           "chart")
-    def card_plan_wall(self, s: AzulState, candidates, player, rng):
+    def card_plan_wall(self, s: ZaluState, candidates, player, rng):
         return self._choose(s, candidates, player, self._clean_plans(s, player),
                             lambda p: (p.points, p.tiles, -p.line))
 
     @pick("value", "Count the points",
           "Score every move: wall points if the line fills (a share of them if it only "
           "grows) minus what the new floor tiles cost. Play the best.", "sigma")
-    def card_value(self, s: AzulState, candidates, player, rng):
+    def card_value(self, s: ZaluState, candidates, player, rng):
         on_floor = len(s.floors[player])
 
         def worth(p: Plan) -> float:
@@ -589,13 +612,13 @@ class Azul(DiceGame):
                             lambda p: (worth(p), p.completes, -(p.line or 0)))
 
     # ------------------------------------------------------------ presentation
-    def outcome_label(self, s: AzulState, a: Action) -> str:
+    def outcome_label(self, s: ZaluState, a: Action) -> str:
         return str(a)
 
     def _source_name(self, src: int) -> str:
         return "the center" if src < 0 else f"factory {src + 1}"
 
-    def move_label(self, s: AzulState, a: Action) -> str:
+    def move_label(self, s: ZaluState, a: Action) -> str:
         if s.stage == "take":
             src, k = parse_take(a)
             counts = s.center if src < 0 else s.factories[src]
@@ -603,7 +626,7 @@ class Azul(DiceGame):
         line = parse_place(a)
         return "Floor" if line is None else f"Line {line + 1}"
 
-    def describe(self, s: AzulState, a: Action, player: int) -> str:
+    def describe(self, s: ZaluState, a: Action, player: int) -> str:
         if s.stage == "take":
             src, k = parse_take(a)
             counts = s.center if src < 0 else s.factories[src]
@@ -621,10 +644,10 @@ class Azul(DiceGame):
             text += f", {n - room} fall to the floor"
         return text
 
-    def describe_chance(self, s: AzulState, a: Action) -> str:
+    def describe_chance(self, s: ZaluState, a: Action) -> str:
         return f"draws {a} for factory {s.filled // PER_FACTORY + 1}"
 
-    def status(self, s: AzulState, viewer: int | None) -> str:
+    def status(self, s: ZaluState, viewer: int | None) -> str:
         if self.is_terminal(s):
             scores = s.scores
             best = max(self.tiebreak(s, i) for i in range(self.num_players))
@@ -667,7 +690,7 @@ class Azul(DiceGame):
                 "often, not every time. Try a card that reads the wall, not only the pile.")
 
     # ------------------------------------------------------------------ scene
-    def _board(self, s: AzulState, seat: int, viewer: int | None, *, live: set[str],
+    def _board(self, s: ZaluState, seat: int, viewer: int | None, *, live: set[str],
                compact: bool) -> dict:
         lines = []
         for r in range(SIZE):
@@ -693,7 +716,7 @@ class Azul(DiceGame):
             "starter": seat == s.next_starter or (s.next_starter < 0 and seat == s.starter),
         }
 
-    def scene(self, s: AzulState, viewer: int | None) -> dict:
+    def scene(self, s: ZaluState, viewer: int | None) -> dict:
         live: set[str] = set()
         if not s.over and s.to_move >= 0 and viewer in (None, s.to_move):
             live = set(self.legal_actions(s))
@@ -717,7 +740,7 @@ class Azul(DiceGame):
         if s.held:
             held = {"color": COLORS[s.held[0]], "n": s.held[1], "seat": s.to_move}
         part = scene.custom(
-            "azul",
+            "zalu",
             factories=[group(i, f) for i, f in enumerate(s.factories)],
             center=group(-1, s.center), marker=s.marker_in_center, held=held,
             boards=boards, bag=list(s.bag), lid=list(s.lid), colors=list(COLORS),

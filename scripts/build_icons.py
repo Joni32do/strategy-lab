@@ -30,7 +30,7 @@ ICONS = {
     "sun": "sun", "moon": "moon", "sliders": "sliders-horizontal", "help": "circle-help",
     "pen": "pen-line", "notebook": "notebook-pen", "medal": "medal", "party": "party-popper",
     "rocket": "rocket", "flame": "flame", "badge": "badge-check", "gamepad": "gamepad-2",
-    "copy": "copy",
+    "copy": "copy", "feedback": "message-square-text",
     # games and concepts
     "dice": "dice-5", "dices": "dices", "coin": "coins", "pig": "piggy-bank",
     "snake": "worm", "grid3": "grid-3x3", "discs": "circle-dot", "sticks": "tally-5",

@@ -183,6 +183,29 @@ class Rulebook:
 
 
 @dataclass(frozen=True)
+class Trivia:
+    """Names, variations and history of a game, shown folded under the rules.
+
+    ``names`` holds ``(name, where)`` pairs ("Crazy Eights", "English"),
+    ``variants`` and ``facts`` hold ``(title, text)`` pairs. Keep every entry
+    to one or two sentences and only state what ``source`` (a link) backs.
+    """
+
+    names: tuple[tuple[str, str], ...] = ()
+    variants: tuple[tuple[str, str], ...] = ()
+    facts: tuple[tuple[str, str], ...] = ()
+    source: str = ""
+
+    def to_json(self) -> dict:
+        return {
+            "names": [{"name": n, "where": w} for n, w in self.names],
+            "variants": [{"title": t, "text": x} for t, x in self.variants],
+            "facts": [{"title": t, "text": x} for t, x in self.facts],
+            "source": self.source,
+        }
+
+
+@dataclass(frozen=True)
 class Model:
     """One way to describe the game as a Markov decision process.
 
@@ -255,6 +278,8 @@ class Game:
     #: Concept ids (cheatsheet cards) this game teaches.
     concepts: ClassVar[tuple[str, ...]] = ()
     rulebook: ClassVar[Rulebook | None] = None
+    #: Other names, variations, history (folded under the rules).
+    trivia: ClassVar[Trivia | None] = None
     models: ClassVar[tuple[Model, ...]] = ()
     bots: ClassVar[tuple[Bot, ...]] = (RANDOM_BOT,)
     challenges: ClassVar[tuple[Challenge, ...]] = (
@@ -568,6 +593,7 @@ class Game:
         d = self.meta()
         d.update({
             "rulebook": self.rulebook.to_json() if self.rulebook else None,
+            "trivia": self.trivia.to_json() if self.trivia else None,
             "params": [p.to_json(n) for n, p in self.param_spec().items()],
             "values": dict(self.p),
             "bots": [b.to_json() for b in self.bots],

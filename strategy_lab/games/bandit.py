@@ -27,7 +27,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, pick, scene
+from strategy_lab.core import CHANCE, Bot, Challenge, Model, Param, Rulebook, Trivia, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.mdp import SinglePlayerGame
 
@@ -110,6 +110,29 @@ class Bandit(SinglePlayerGame):
                             "the move log hides from you."),
         ),
         source="http://incompleteideas.net/book/RLbook2020.pdf",
+    )
+
+    trivia = Trivia(
+        names=(
+            ("One-armed bandit", "slot machine nickname"),
+            ("K-armed bandit", "alternative name for the problem"),
+            ("N-armed bandit", "alternative name for the problem"),
+        ),
+        variants=(
+            ("Contextual bandit", "You see a feature vector before each choice of arm."),
+            ("Adversarial bandit", "An adversary picks the payoffs of each arm with no "
+                                   "distribution assumed."),
+            ("Restless bandit", "The states of arms you do not play also change over time."),
+        ),
+        facts=(
+            ("Robbins", "Herbert Robbins formulated the version now commonly analyzed in "
+                        "1952."),
+            ("World War II", "Allied scientists first studied the problem. Peter Whittle "
+                             "said it proved so hard that someone proposed dropping it over"
+                             " Germany, so German scientists would waste their time too."),
+            ("Gittins index", "John C. Gittins published an index solution, cited as 1979."),
+        ),
+        source="https://en.wikipedia.org/wiki/Multi-armed_bandit",
     )
 
     models = (

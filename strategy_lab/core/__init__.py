@@ -8,19 +8,19 @@ The names most game files need are re-exported here::
 from strategy_lab.core import scene
 from strategy_lab.core.game import (
     CHANCE, TERMINAL, Action, Bot, Card, Challenge, Game, Model, Param, Rulebook,
-    RANDOM_BOT, avoid, pick,
+    RANDOM_BOT, Trivia, avoid, pick,
 )
 from strategy_lab.core.policy import (
     FunctionPolicy, MixedPolicy, Policy, RandomPolicy, RulePolicy, WeightedPolicy,
 )
-from strategy_lab.core.search import SearchPolicy, Solver, TooBig, alphabeta
+from strategy_lab.core.search import SearchPolicy, Solver, TooBig, WindowSearch, alphabeta
 from strategy_lab.core.session import ReplayError, Seat, Session
 
 __all__ = [
     "CHANCE", "TERMINAL", "Action", "Bot", "Card", "Challenge", "Game", "Model",
-    "Param", "Rulebook", "RANDOM_BOT", "avoid", "pick", "scene",
+    "Param", "Rulebook", "RANDOM_BOT", "Trivia", "avoid", "pick", "scene",
     "Policy", "RandomPolicy", "RulePolicy", "MixedPolicy", "FunctionPolicy",
     "WeightedPolicy",
-    "SearchPolicy", "Solver", "TooBig", "alphabeta",
+    "SearchPolicy", "Solver", "TooBig", "WindowSearch", "alphabeta",
     "Seat", "Session", "ReplayError",
 ]

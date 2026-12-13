@@ -19,8 +19,8 @@ Two base classes live here.
 game                  base   what is special
 ====================  =====  =====================================================
 Pig                   dice   one die, push your luck
-Qwixx                 dice   six dice, a sheet instead of a board
-Azul                  dice   a bag of tiles instead of dice, drafting
+Qoiy                 dice   six dice, a sheet instead of a board
+Zalu                  dice   a bag of tiles instead of dice, drafting
 Snakes & Ladders      move   two dice, keep one; bounce off the last square
 Mensch aergere dich   move   one die, four tokens, captures
 Monopoly              move   two dice, a ring of 40 spaces, decisions after landing

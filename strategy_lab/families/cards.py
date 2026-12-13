@@ -4,11 +4,15 @@ Kuhn poker, Skat and Doppelkopf look alike to the player: your cards at the
 bottom, the others as card backs, a trick or a pot in the middle. This module
 holds what they share, in two layers:
 
-:class:`CardTableGame`
+:class:`CardTable`
     Turns a small *view model* (:class:`TableView`) into a ``scene.table``.
     A game only describes what its seat sees, never how it is drawn. Also
     holds the seat names of the table and the hidden-information plumbing
-    (who may see a dealt card).
+    (who may see a dealt card). Pure Python: games with their own rules
+    (Mau-Mau) inherit it directly and run in the browser build too.
+
+:class:`CardTableGame`
+    The same table on top of an OpenSpiel engine (Kuhn poker).
 
 :class:`TrickTakingGame`
     The family of Skat and Doppelkopf. Adds three rule cards that every
@@ -31,7 +35,7 @@ a viewer's scene or observation.
 Table seats
 -----------
 The viewer is always "You". The other seats get the names of
-:attr:`CardTableGame.others`, clockwise starting at the viewer's left, which
+:attr:`CardTable.others`, clockwise starting at the viewer's left, which
 is also where the page places them.
 """
 
@@ -40,7 +44,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Sequence
 
-from strategy_lab.core import CHANCE, pick, scene
+from strategy_lab.core import CHANCE, Game, pick, scene
 from strategy_lab.core.game import Action
 from strategy_lab.families.external import SpielGame
 
@@ -80,12 +84,12 @@ def strip_actions(card: dict) -> dict:
     return {k: v for k, v in card.items() if k != "action"}
 
 
-class CardTableGame(SpielGame):
-    """OpenSpiel game with hidden hands drawn as a card table.
+class CardTable(Game):
+    """A game with hidden hands drawn as a card table (no engine needed).
 
-    Subclasses implement :meth:`table_view` (and :meth:`all_hands` if they
-    want an omniscient spectator view) and keep everything else of
-    :class:`~strategy_lab.families.external.SpielGame`.
+    Subclasses implement the rules as any :class:`~strategy_lab.core.game.Game`,
+    plus :meth:`table_view` (and :meth:`all_hands` for an omniscient
+    spectator view). The scene is built here.
     """
 
     #: Names of the other seats clockwise from the viewer's left.
@@ -140,6 +144,15 @@ class CardTableGame(SpielGame):
             return None
         p = self.current_player(s)
         return None if p == CHANCE else p
+
+
+class CardTableGame(CardTable, SpielGame):
+    """OpenSpiel game with hidden hands drawn as a card table.
+
+    Subclasses implement :meth:`table_view` (and :meth:`all_hands` if they
+    want an omniscient spectator view) and keep everything else of
+    :class:`~strategy_lab.families.external.SpielGame`.
+    """
 
 
 class TrickTakingGame(CardTableGame):

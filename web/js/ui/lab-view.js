@@ -168,6 +168,18 @@ export class LabView {
     return h('div.lab-weights', h('p.small.muted.lab-note', 'Each card votes for a move with its weight. The move with the most votes is played.'), list);
   }
 
+  /* Lab settings and result, for a feedback issue. */
+  snapshot() {
+    const out = { Strategy: this.strategy(), Against: this.opp, Games: this.n };
+    const r = this.result;
+    if (r) {
+      out.Result = `${r.stats.wins} won, ${r.stats.draws} drawn, ${r.stats.losses} lost`;
+      const hl = r.highlights[this.current];
+      if (hl) out.Replay = `${hl.tag}, seed ${hl.seed}`;
+    }
+    return out;
+  }
+
   strategy() {
     return this.mode === 'weights'
       ? { mode: 'weights', weights: Object.fromEntries(Object.entries(this.weights).filter(([, w]) => w)) }

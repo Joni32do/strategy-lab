@@ -348,8 +348,8 @@ def test_scene_scoreboard_and_status():
     g = Maedn(players=2)
     s = two([40, 41, B, 5], [B] * 4, die=3)
     sc = g.scene(s, 0)
-    assert sc["players"][0]["score"] == "2 of 4 home"
-    assert sc["players"][0]["sub"] == "1 on the track, 1 in base"
+    assert sc["players"][0]["score"] == "2/4"
+    assert sc["players"][0]["sub"] == "home, 1 out, 1 in base"
     assert sc["status"] == "You rolled a 3: choose a token"
     one = two([40, 41, 43, 5], [B] * 4, die=3)
     assert g.status(one, 0) == "You rolled a 3: one legal move"
