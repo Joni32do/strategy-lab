@@ -7,7 +7,8 @@
  *   'reloaded'  the dev server restarted (Python changed)
  */
 
-import { api } from './api.js';
+import { api, BACKEND } from './api.js';
+import { local } from './dom.js';
 
 class Store {
   constructor() {
@@ -31,6 +32,32 @@ class Store {
     }
   }
 
+  /* The photo of the catalog (web/assets/catalog.json): enough to draw the
+   * home screen at once, while Python is still asleep. */
+  async photo() {
+    try {
+      const { catalog, profile } = await (await fetch('assets/catalog.json')).json();
+      if (BACKEND === 'pyodide') {
+        for (const ch of catalog.chapters) for (const f of ch.families) f.games = f.games.filter((g) => !g.native);
+      }
+      profile.profile.settings = { ...profile.profile.settings, ...local.get('lab.settings', {}) };
+      this._setProfile(profile);
+      this.catalog = catalog;
+      this.fromPhoto = true;
+      return true;
+    } catch { return false; }
+  }
+
+  /* The real profile and catalog. Starts the backend, once. On a phone that
+   * means waking up Python, so pages call it only when they need it. */
+  ready() {
+    this._ready ||= this.load().then(() => {
+      if (this.fromPhoto) { this.fromPhoto = false; this.emit('profile', this.profile); this.emit('catalog', this.catalog); }
+      return this;
+    }).catch((e) => { this._ready = null; throw e; });
+    return this._ready;
+  }
+
   async load() {
     const [prof, cat] = await Promise.all([api.profile(), api.catalog()]);
     this._setProfile(prof);
@@ -43,6 +70,7 @@ class Store {
     this.progress = d.progress || this.progress;
     if (d.stats) this.stats = d.stats;
     document.documentElement.dataset.motion = this.profile.settings.motion === false ? 'off' : 'on';
+    local.set('lab.settings', this.profile.settings);
   }
 
   async refresh() {
@@ -61,6 +89,11 @@ class Store {
   setting(key) { return this.profile?.settings?.[key]; }
 
   async patch(patch) {
+    if (this.fromPhoto && patch.settings) {        // show it now, save it when Python is up
+      this.profile.settings = { ...this.profile.settings, ...patch.settings };
+      this._setProfile({ profile: this.profile });
+      this.emit('profile', this.profile);
+    }
     const d = await api.patchProfile(patch);
     this._setProfile(d);
     this.emit('profile', this.profile);
@@ -90,6 +123,13 @@ class Store {
   }
 
   chapter(id) { return (this.catalog?.chapters || []).find((c) => c.id === id); }
+
+  /* Every game in one list, with its color. */
+  games() {
+    return (this.catalog?.chapters || []).flatMap((ch) => ch.families.flatMap((f) => f.games.map((g) => ({ ...g, chapterColor: ch.color, familyName: f.name }))));
+  }
+
+  shelf(id) { return this.games().filter((g) => g.shelf === id).sort((a, b) => a.pos - b.pos); }
 
   /* Games in unlock-path order (for "next game" suggestions). */
   pathOrder() {

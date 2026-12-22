@@ -52,8 +52,8 @@ export function initCelebrate() {
 }
 
 /* A short burst of confetti. Respects the animation setting. */
-export function confetti(count = 70) {
-  if (store.setting('motion') === false || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+export function confetti(count = 70, at = null) {
+  if (document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const canvas = h('canvas.confetti');
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
@@ -62,8 +62,8 @@ export function confetti(count = 70) {
   const styles = getComputedStyle(document.documentElement);
   const colors = ['--p0', '--p1', '--p2', '--p3', '--p4', '--c-amber'].map((v) => styles.getPropertyValue(v).trim() || '#fff');
   const parts = Array.from({ length: count }, () => ({
-    x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35,
-    vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 13 - 4,
+    x: at ? at.x : W / 2 + (Math.random() - 0.5) * W * 0.3, y: at ? at.y : H * 0.35,
+    vx: (Math.random() - 0.5) * (at ? 9 : 14), vy: -Math.random() * (at ? 8 : 13) - 4,
     r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4,
     w: 6 + Math.random() * 6, h: 4 + Math.random() * 4,
     c: colors[Math.floor(Math.random() * colors.length)],

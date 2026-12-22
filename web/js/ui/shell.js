@@ -7,6 +7,9 @@ import { icon } from '../icons.js';
 import { store } from '../store.js';
 import { SKINS, setSkin, skin } from '../skins/registry.js';
 import { openFeedback } from './feedback.js';
+import { setSound, soundOn } from '../fx/sound.js';
+import { hapticsOn, setHaptics } from '../fx/haptics.js';
+import { countNew } from '../secrets/found.js';
 
 let layers = null;
 
@@ -30,7 +33,12 @@ export function initShell(root, handlers) {
     toasts: h('div.toasts'),
     pop: null,
   };
-  root.append(header, outlet, layers.drawer, layers.sheet, layers.modal, layers.toasts);
+  const tabs = h('nav.tabbar', { 'aria-label': 'Rooms' },
+    h('a', { href: '#/' }, icon('gamepad'), h('span', 'Play')),
+    h('a', { href: '#/playground' }, icon('paw'), h('span', 'Playground')),
+    h('a', { href: '#/secrets' }, icon('key'), h('span', 'Secrets'), h('i.tab-dot')));
+  document.body.classList.toggle('has-new', countNew() > 0);
+  root.append(header, outlet, tabs, layers.drawer, layers.sheet, layers.modal, layers.toasts);
   drawHeader(header, handlers);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closePop(); closeModal(); closeDrawer(); closeSheet(); }
@@ -44,7 +52,7 @@ export function initShell(root, handlers) {
 function drawHeader(header, handlers) {
   clear(header);
   header.append(...[
-    h('a.home', { href: '#/', title: 'Games', 'aria-label': 'Games' }, icon('map'), h('span.home-name', 'Strategy Lab')),
+    h('a.home', { href: '#/', title: 'Home', 'aria-label': 'Home' }, brandMark(26), h('span.home-name', 'Strategy Lab')),
     h('span.grow'),
     store.dev ? h('span.chip.dev-chip', { title: 'Dev mode: edits reload live' }, icon('bolt'), 'dev') : null,
     h('button.bar-btn', { title: 'Feedback', 'aria-label': 'Feedback', onclick: () => openFeedback() }, icon('feedback')),
@@ -87,6 +95,8 @@ function settingsMenu(anchor, handlers) {
       await store.patch({ settings: { unlockAll: on } });
       toast(on ? 'All games are open.' : 'Games open as you play.', { timeout: 2500 });
     }),
+    toggle('Sound', soundOn(), setSound),
+    toggle('Vibration', hapticsOn(), setHaptics),
     toggle('Animations', st.motion !== false, (on) => store.patch({ settings: { motion: on } })),
     h('div.menu-sep'),
     h('button.menu-item', { onclick: () => { closePop(); handlers.cheatsheet(); } }, icon('cheatsheet'), h('strong', 'Concept cards')),

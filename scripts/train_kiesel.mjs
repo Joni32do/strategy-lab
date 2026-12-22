@@ -2,11 +2,17 @@
  *
  *   node scripts/train_kiesel.mjs                 # train, then write weights.js
  *   node scripts/train_kiesel.mjs --rounds 0      # only measure the current weights
+ *   node scripts/train_kiesel.mjs --rounds 0 --polish 1   # duel over single weights
  *
  * Each round, copies of the current brain play each other and remember every
  * position. Then a softmax regression asks: which numbers told who would win?
  * The new weights play the next round. That is approximate policy iteration,
- * the same loop Lumi runs on the phone (learn.js), only with more games. */
+ * the same loop Lumi runs on the phone (learn.js), only with more games.
+ *
+ * Polishing comes after it. A regression learns what winners have, which is
+ * not quite the same as what makes them win. So every weight is tried larger
+ * and smaller in duels, and a change stays only if it also wins a second
+ * series on fresh islands. */
 
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
@@ -67,10 +73,24 @@ if (!isMainThread) {
     console.log(`round ${k + 1}: ${r.rows.length} positions, loss ${f.before.toFixed(3)} -> ${f.after.toFixed(3)}, new brain wins ${(100 * d.win).toFixed(1)}% (fair share ${(100 * d.fair).toFixed(1)}%), ${d.rounds.toFixed(1)} rounds per game, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     if (d.win > d.fair) w = f.w;                  // only a brain that wins gets to teach the next
   }
+  for (let pass = 0; pass < arg('polish', 0); pass++) {
+    for (let i = 0; i < NF; i++) {
+      for (const k of [2, 0.5]) {
+        const x = w.slice(); x[i] = w[i] ? w[i] * k : (k > 1 ? 0.4 * (['excess', 'blocked'].includes(FEATURES[i][0]) ? -1 : 1) : 0);
+        if (x[i] === w[i]) continue;
+        const a = await duel(x, w, 500, 5000 + 97 * i);
+        if (a.win < a.fair + 0.035) continue;
+        const b = await duel(x, w, 1000, 900000 + 97 * i + pass);
+        const keep = b.win > b.fair + 0.02;
+        console.log(`${FEATURES[i][0].padEnd(12)} ${w[i].toFixed(2)} -> ${x[i].toFixed(2)}: ${(100 * a.win).toFixed(1)}%, then ${(100 * b.win).toFixed(1)}% (fair ${(100 * b.fair).toFixed(1)}%)${keep ? ' kept' : ''}`);
+        if (keep) { w = x; break; }
+      }
+    }
+  }
   const d = await duel(w, start, 600, 999);
   console.log(`final against the start: ${(100 * d.win).toFixed(1)}% (fair share ${(100 * d.fair).toFixed(1)}%), ${d.rounds.toFixed(1)} rounds per game, ${d.capped} without a winner`);
   FEATURES.forEach(([id], i) => console.log(id.padEnd(12), start[i].toFixed(2).padStart(7), w[i].toFixed(2).padStart(7)));
-  if (rounds && !process.argv.includes('--dry')) {
+  if ((rounds || arg('polish', 0)) && !process.argv.includes('--dry')) {
     writeFileSync(new URL('../web/js/kiesel/weights.js', import.meta.url), `/* Weights of the value function in brain.js (order: FEATURES), learned by
  * self-play: node scripts/train_kiesel.mjs */
 export const WEIGHTS = [

@@ -6,44 +6,44 @@
  * Every islander stands for one idea; you find it out by beating them
  * (secrets/list.js, "heads"). */
 
-import { PEBBLES, RES, clone, covers, COST, legal, openPoints, total } from './engine.js';
+import { PEBBLES, RES, clone, covers, COST, legal, openPoints, pips, total } from './engine.js';
 import {
   bestBird, bestDrop, bestFirstRoad, bestPlan, dream, openingWorth, outlook,
 } from './brain.js';
 import { scareFirst } from './learn.js';
 import { WEIGHTS } from './weights.js';
-import { NODES, NODE_DOCK } from './geo.js';
+import { NODES, NODE_DOCK, NODE_TILES } from './geo.js';
 
 export const RIVALS = {
   hilde: {
-    name: 'Hilde', kind: 'hedgehog', level: 1, color: '#c77dff',
+    name: 'Hilde', kind: 'hedgehog', level: 1,
     tag: 'Bakes for everyone. Trades with a smile.',
     noise: 0.9, slip: 0.22, greed: -0.1, patience: 3, forgive: 0.5, trades: 1.2,
   },
   pip: {
-    name: 'Pip', kind: 'squirrel', level: 2, color: '#ff9f43',
+    name: 'Pip', kind: 'squirrel', level: 2,
     tag: 'Swears that a number is "due".',
     noise: 0.55, slip: 0.12, greed: 0.05, patience: 2, forgive: 0.4, trades: 1, lucky: true,
   },
   brack: {
-    name: 'Captain Brack', short: 'Brack', kind: 'otter', level: 3, color: '#20c997',
+    name: 'Captain Brack', short: 'Brack', kind: 'otter', level: 3,
     tag: 'Knows every dock and every price.',
     noise: 0.2, slip: 0.03, greed: 0.3, patience: 2, forgive: 0.25, trades: 1.6,
     taste: { dock: 1.6 },
   },
   rocco: {
-    name: 'Rocco', kind: 'boar', level: 3, color: '#ff5d73',
+    name: 'Rocco', kind: 'boar', level: 3,
     tag: 'Friends with the magpie. Never forgets.',
     noise: 0.18, slip: 0.03, greed: 0.25, patience: 1, forgive: 0.08, trades: 0.8, grudge: 1.8,
     taste: { card: 0.35 },
   },
   vera: {
-    name: 'Vera', kind: 'owl', level: 4, color: '#4dabf7',
+    name: 'Vera', kind: 'owl', level: 4,
     tag: 'Has already counted your cards.',
     noise: 0, slip: 0, greed: 0.35, patience: 1, forgive: 1, trades: 1, cool: true,
   },
   lumi: {
-    name: 'Lumi', kind: 'firefly', level: 0, color: '#ffd43b',
+    name: 'Lumi', kind: 'firefly', level: 0,
     tag: 'Your apprentice. Knows what you taught her.',
     noise: 0.05, slip: 0.02, greed: 0.1, patience: 2, forgive: 0.6, trades: 1, learner: true,
   },
@@ -81,12 +81,24 @@ export function decide(s, p, mind, rnd = Math.random) {
   if (s.phase === 'main' && rnd() < who.slip) return { t: 'end' };
   const bias = (a) => {
     let b = who.noise ? (rnd() - 0.5) * who.noise : 0;
+    if (who.lucky && (a.t === 'village' || a.t === 'town')) b += due(s, a.n);
     if (who.taste?.card && a.t === 'card') b += who.taste.card;
     if (who.taste?.dock && a.t === 'bank') b += 0.05;
     return b;
   };
   const plan = bestPlan(s, p, { w, bias, depth: who.level >= 3 ? 4 : 3, beam: who.level >= 3 ? 6 : 3 });
   return plan.path[0] || { t: 'end' };
+}
+
+/* The gambler's fallacy as a feature: Pip builds where the numbers have
+ * stayed away, because surely they must come now. */
+function due(s, n) {
+  let late = 0;
+  for (const t of NODE_TILES[n]) {
+    const k = s.isle.num[t];
+    if (k) late += Math.max(-1, Math.min(2, (s.rolls * pips(k)) / 36 - s.hist[k]));
+  }
+  return 0.16 * late;
 }
 
 function openingSpot(s, p, who, rnd) {

@@ -14,10 +14,11 @@ export const LAND = [
 ];
 export const BEACH = { top: '#f0e0b4', side: '#c9b27c', ink: '#cdb98a' };
 export const RES_COLOR = ['#3f9150', '#cf6a3e', '#7db83f', '#e3a81c', '#73839c'];
-export const YOU = '#2659e8';
-/* House colors, made to stand out on every kind of land. */
+/* House colors. Chosen by search so that any two stay apart for red-green
+ * blind players too (worst pair: deltaE 11.7 in OKLab x 100). */
+export const YOU = '#1355b8';
 export const SEAT_COLOR = {
-  you: YOU, hilde: '#9440f0', pip: '#ff7a00', brack: '#009e8a', rocco: '#dc2746', vera: '#23263d', lumi: '#f0379a',
+  you: YOU, hilde: '#b340ff', pip: '#ffb320', brack: '#0bab75', rocco: '#a81a32', vera: '#191c2c', lumi: '#ff93e2',
 };
 
 /* A steady pseudo-random number per tile, so trees do not jump around. */

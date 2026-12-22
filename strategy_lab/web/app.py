@@ -36,7 +36,7 @@ from strategy_lab.core.match import highlights, lab_run, simulate
 from strategy_lab.core.policy import RulePolicy
 from strategy_lab.core.session import ReplayError, Seat, Session
 from strategy_lab.history import Store
-from strategy_lab.learn import progress
+from strategy_lab.learn import progress, shelves
 from strategy_lab.learn.concepts import all_concepts
 from strategy_lab.learn.curriculum import CHAPTERS
 from strategy_lab.lenses import all_lenses, lenses_for
@@ -175,13 +175,14 @@ def create_app(data_dir: str | Path | None = None, dev: bool = False) -> Flask:
                     "unlocked": g.id in unlocked, "finished": g.id in finished,
                     "stars": len(prog["stars"].get(g.id, [])),
                     "maxStars": len(g.challenges),
+                    **shelves.place(g.id),
                 })
                 entry["games"].append(meta)
             chapters.append({**ch.to_json(), "open": prog["chapters"].get(ch.id, False),
                              "families": list(families.values()),
                              "count": len(members),
                              "finished": sum(1 for g in members if g.id in finished)})
-        return jsonify({"chapters": chapters, "progress": prog,
+        return jsonify({"chapters": chapters, "progress": prog, **shelves.to_json(),
                         "broken": {**registry.broken(), **broken_lenses()} if dev else {}})
 
     @app.get("/api/games/<gid>")

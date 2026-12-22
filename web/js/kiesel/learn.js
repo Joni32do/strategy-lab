@@ -67,7 +67,8 @@ export function scareFirst(s, p, w) {
   return b.value > outlook(s, p, w) + 0.02 ? { t: 'scare' } : null;
 }
 
-function quick(seed) {
+/** A small seeded random generator. */
+export function quick(seed) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6D2B79F5) >>> 0;
@@ -79,7 +80,7 @@ function quick(seed) {
 }
 
 /* Softmax regression with Adam: make the winner's score the highest. */
-export function fit(rows, w0, { epochs = 4, rate = 0.02, l2 = 2e-4, batch = 256 } = {}) {
+export function fit(rows, w0, { epochs = 4, rate = 0.02, l2 = 2e-4, batch = 256, mask = null } = {}) {
   const w = Float64Array.from(w0);
   const m = new Float64Array(NF); const v = new Float64Array(NF); const g = new Float64Array(NF);
   const z = new Float64Array(4);
@@ -100,6 +101,7 @@ export function fit(rows, w0, { epochs = 4, rate = 0.02, l2 = 2e-4, batch = 256 
       t += 1;
       const lr = rate / Math.sqrt(1 + e);
       for (let k = 0; k < NF; k++) {
+        if (mask && !mask[k]) continue;
         const d = g[k] / (end - i) + l2 * w[k];
         m[k] = 0.9 * m[k] + 0.1 * d; v[k] = 0.999 * v[k] + 0.001 * d * d;
         w[k] -= (lr * (m[k] / (1 - 0.9 ** t))) / (Math.sqrt(v[k] / (1 - 0.999 ** t)) + 1e-8);
@@ -126,4 +128,19 @@ function one({ x, n, y }, w, g, z) {
     }
   }
   return -Math.log(Math.max(1e-9, z[y] / all));
+}
+
+/** Practice for an apprentice with weights w: play yourself, then learn from
+ * the winners. New weights meet the old ones halfway, which keeps a lucky
+ * evening from turning her head. */
+export function practice({ w, mask = null, lessons = 0, games = 32, seed = Date.now(), onStep = () => null }) {
+  const rows = [];
+  for (let i = 0; i < games; i++) {
+    const g = playGame({ players: 3, goal: 7, seed: (seed + i * 7919) >>> 0, brains: [w, w, w], noise: 0.5, record: true, cap: 45, depth: 2 });
+    rows.push(...g.rows);
+    onStep({ what: 'play', done: i + 1, all: games });
+  }
+  // The first lessons change a lot, later ones fine-tune.
+  const f = fit(rows, w, { epochs: 10, rate: 0.05 / Math.sqrt(1 + lessons * 0.4), l2: 1e-3, mask });
+  return f.w.map((x, i) => (w[i] ? (x + w[i]) / 2 : x));
 }
