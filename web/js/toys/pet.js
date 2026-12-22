@@ -31,7 +31,7 @@ const PUP = `<svg viewBox="0 0 200 180"><g class="pup"><ellipse class="shadow" c
   <ellipse cx="100" cy="77" rx="9" ry="6.500" fill="#2b1d12"/><path class="mouth" d="M88 91Q100 101 112 91" stroke="#2b1d12" stroke-width="3.500" fill="none" stroke-linecap="round"/><path class="tongue" d="M94 95h12v9q0 6-6 6t-6-6Z" fill="#ff7d92"/></g></g></svg>`;
 
 export function mount(root, { side }) {
-  let Q = newBrain(); let s = 0; let a = 3; let gone = false; let treats = 0; let shown = 0; let looking = false; let since = 0; let eaten = false; let stage = 0; let wrong = 0; let passed = [false, false, false];
+  let Q = newBrain(); let s = 0; let a = 3; let gone = false; let treats = 0; let shown = 0; let looking = false; let eaten = false; let stage = 0; let wrong = 0; let passed = [false, false, false];
   const known = () => SIGNS.map((_, i) => odds(Q[i])[i]);
   const best = local.get('lab.pet.best', 0);
   const line = h('p.toy-line', 'Pick a sign. When the puppy does it, throw a treat. Quick!');
@@ -79,7 +79,7 @@ export function mount(root, { side }) {
     while (!gone) {
       const o = odds(Q[s]); let r = Math.random(); a = 0;
       while (a < o.length - 1 && r > o[a]) { r -= o[a]; a += 1; }
-      eaten = false; since = performance.now(); shown += 1;
+      eaten = false; shown += 1;
       pup.className = 'pet-pup'; void pup.offsetWidth; pup.className = `pet-pup do-${TRICKS[a].id}`;
       say.textContent = a === 2 ? 'Woof!' : ''; say.classList.toggle('on', a === 2);
       if (a === 2) play('no');
@@ -91,5 +91,5 @@ export function mount(root, { side }) {
   })();
   if (best) line.textContent = `Your record: ${best} treats. Pick a sign and wait for the right moment.`;
   draw();
-  return () => { gone = true; void since; };
+  return () => { gone = true; };
 }

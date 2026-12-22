@@ -4,7 +4,8 @@
  * `uv run python scripts/feedback.py` can rebuild the exact position.
  *
  * Pages describe where the player is through setFeedbackContext(fn); fn()
- * returns {id, name, view, sess, extra} or null. The top bar button calls
+ * returns {id, name, view, sess, extra} or null (Kiesel gives its position as
+ * `replay`, a string, instead of sess). The top bar button calls
  * openFeedback(). GitHub caps URLs near 8 KB: a long replay goes to the
  * clipboard instead, and the body asks to paste it. */
 
@@ -37,12 +38,12 @@ function replayOf(sess) {
   return JSON.stringify({ game, params, seed, seats, log });
 }
 
-function body({ text, kind, ctx, replay, clipped, st }) {
+function body({ text, kind, ctx, replay, clipped, st, size }) {
   const lines = [text.trim() || '(no text)', '', '---'];
-  if (ctx) lines.push(`- Game: ${ctx.name} (\`${ctx.id}\`), ${ctx.view} view, step ${ctx.sess?.log?.length ?? 0}`);
+  if (ctx) lines.push(`- Game: ${ctx.name} (\`${ctx.id}\`), ${ctx.view} view${ctx.sess ? `, step ${ctx.sess.log?.length ?? 0}` : ''}`);
   if (kind) lines.push(`- Kind: ${kind}`);
   lines.push(`- App: ${st.version || 'dev'}${st.commit ? ` (commit ${st.commit})` : ''}`);
-  lines.push(`- Screen: ${innerWidth}x${innerHeight}${matchMedia('(display-mode: standalone)').matches ? ', home screen app' : ''}`);
+  lines.push(`- Screen: ${size}${matchMedia('(display-mode: standalone)').matches ? ', home screen app' : ''}`);
   for (const [k, v] of Object.entries(ctx?.extra || {})) lines.push(`- ${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
   if (replay) {
     lines.push('', '<details><summary>Replay</summary>', '', '```json',
@@ -58,6 +59,7 @@ function issueUrl(title, text, labels = 'feedback') {
 
 export function openFeedback() {
   const ctx = contextFn ? contextFn() : null;
+  const size = `${innerWidth}x${innerHeight}`;            // now: the keyboard will cover half of it
   buildStamp();
   let kind = '';
   const area = h('textarea.fb-text', { rows: 4, placeholder: ctx ? `What should change in ${ctx.name}?` : 'What should change?' });
@@ -68,20 +70,21 @@ export function openFeedback() {
       for (const c of chips.children) c.classList.toggle('on', c === e.currentTarget && kind === id);
     },
   }, label)));
-  const attach = ctx?.sess ? h('input', { type: 'checkbox', checked: true }) : null;
+  const attach = ctx?.sess || ctx?.replay ? h('input', { type: 'checkbox', checked: true }) : null;
   // A real link, filled in on tap: a home screen app on iOS opens it in
   // Safari, and nothing runs after an await that could lose the tap.
   const send = h('a.btn.primary.fb-send', { href: '#', target: '_blank', rel: 'noopener' }, icon('feedback'), 'Open GitHub issue');
   send.onclick = () => {
     const st = stamp || {};
     const text = area.value;
-    const first = text.trim().split('\n')[0].slice(0, 60) || 'Feedback';
+    const line = text.trim().split('\n')[0] || 'Feedback';
+    const first = line.length > 90 ? `${line.slice(0, 90).replace(/\s+\S*$/, '')}...` : line;
     const title = ctx ? `[${ctx.name}] ${first}` : first;
-    const replay = attach?.checked ? replayOf(ctx.sess) : null;
-    let url = issueUrl(title, body({ text, kind, ctx, replay, clipped: false, st }));
+    const replay = attach?.checked ? ctx.replay || replayOf(ctx.sess) : null;
+    let url = issueUrl(title, body({ text, kind, ctx, replay, clipped: false, st, size }));
     if (url.length > MAX_URL && replay) {
       navigator.clipboard?.writeText(replay).catch(() => null);
-      url = issueUrl(title, body({ text, kind, ctx, replay, clipped: true, st }));
+      url = issueUrl(title, body({ text, kind, ctx, replay, clipped: true, st, size }));
       toast('The replay is long: it is on your clipboard. Paste it into the issue.', { icon: 'copy', timeout: 6000 });
     }
     send.href = url;
@@ -89,7 +92,7 @@ export function openFeedback() {
   };
   const content = h('div.fb',
     area, chips,
-    attach ? h('label.fb-attach.small', attach, ` Attach this game (${ctx.sess.log?.length ?? 0} steps)`) : null,
+    attach ? h('label.fb-attach.small', attach, ctx.sess ? ` Attach this game (${ctx.sess.log?.length ?? 0} steps)` : ' Attach this position') : null,
     send,
     h('p.small.muted', 'Opens GitHub with everything filled in. Add a screenshot there.'));
   sheet(content, { title: 'Feedback' });

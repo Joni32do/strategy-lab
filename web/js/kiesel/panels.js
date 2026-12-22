@@ -18,6 +18,7 @@ import {
 import { FEATURES, bestBird, bestPlan, chances, features, openingWorth, bestFirstRoad } from './brain.js';
 import { RIVALS, counter, dealsFor, faceFor, feel, haggleChance } from './rivals.js';
 import { HEADS, found, discover } from '../secrets/found.js';
+import { openFeedback } from '../ui/feedback.js';
 
 const YOU = 0;
 const zeros = () => [0, 0, 0, 0, 0];
@@ -28,7 +29,7 @@ export function panel(table, content, { title = '', cls = '', onClose = null } =
   table.closeLayer();
   const head = h('header', h('span.grip'), title ? h('h3', title) : null,
     h('button.kt-x', { 'aria-label': 'Close', onclick: () => { play('tap'); close(); } }, icon('close')));
-  const box = h('section.kt-panel', { class: cls, role: 'dialog', 'aria-label': title || null }, head, h('div.kt-body', content));
+  const box = h('section.kt-panel', { class: cls, role: 'dialog', 'aria-label': title?.textContent || title || null }, head, h('div.kt-body', content));
   const scrim = h('div.kt-scrim', { onclick: () => close() });
   table.layer.replaceChildren(scrim, box);
   requestAnimationFrame(() => table.layer.classList.add('open'));
@@ -58,7 +59,7 @@ export function tradePanel(table, { get = null, kind = null } = {}) {
   const g = { get: zeros(), give: zeros(), note: '' };
   if (get) { const r = get.findIndex(Boolean); if (r >= 0) g.get[r] = 1; }
   const body = h('div.kt-trade');
-  const p = panel(table, body, { title: kind ? `For ${kind === 'town' ? 'a town' : `a ${kind}`} you need` : 'Trade', cls: 'tall' });
+  const p = panel(table, body, { title: kind ? h('span.kt-lack', `For ${kind === 'town' ? 'a town' : `a ${kind}`} you need`, pile(get, 24)) : 'Trade', cls: 'tall' });
 
   const chip = (side, r) => {
     const k = g[side][r];
@@ -205,7 +206,7 @@ function chooseCards(table, c) {
   const picked = [];
   const body = h('div.kt-trade');
   const p = panel(table, body, { title: c === 1 ? 'Take any two' : 'Everybody hands you all their...' });
-  const draw = () => body.replaceChildren(h('div.kt-chips5.big', RES.map((name, r) => {
+  const draw = () => body.replaceChildren(...[h('div.kt-chips5.big', RES.map((name, r) => {
     const k = picked.filter((x) => x === r).length;
     return h('button.kt-chip', { class: k ? 'on' : '', 'aria-label': name, disabled: c === 1 && s.bank[r] <= k, onclick: () => {
       picked.push(r); play('tap'); knock();
@@ -214,7 +215,7 @@ function chooseCards(table, c) {
       const [a, b] = picked.sort((x, y) => x - y);
       table.act(c === 1 ? { t: 'gift', a, b } : { t: 'market', r: a });
     } }, h('span', { html: resIcon(r, 42) }), k ? h('b', String(k)) : null);
-  })), c === 2 ? h('p.kt-note', `Together the others hold ${total(s.hand.map((x, q) => (q === YOU ? 0 : total(x))).concat([0, 0, 0, 0]).slice(0, 5))} cards.`) : null);
+  })), c === 2 ? h('p.kt-note', `Together the others hold ${total(s.hand.map((x, q) => (q === YOU ? 0 : total(x))).concat([0, 0, 0, 0]).slice(0, 5))} cards.`) : null].filter(Boolean));
   draw();
 }
 
@@ -395,6 +396,7 @@ export function menuPanel(table) {
     toggle('Faster rivals', () => Boolean(local.get('lab.kiesel.fast', false)), (v) => local.set('lab.kiesel.fast', v)),
     h('hr'),
     row('cheatsheet', 'How to play', () => { p.close(); import('./tour.js').then((m) => m.openRules(table.root)); }),
+    row('feedback', 'Something is off?', () => { p.close(); openFeedback(); }),
     row('reset', 'Give up this island', () => { p.close(); table.onAgain?.(); })),
   { title: `${cardsLeft(s)} cards left, round ${s.round || 1}` });
 }

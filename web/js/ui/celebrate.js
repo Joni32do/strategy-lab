@@ -5,7 +5,6 @@ import { api } from '../api.js';
 import { h } from '../dom.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
-import { go } from '../router.js';
 import { toast } from './shell.js';
 import { openCheatsheet } from './cheatsheet.js';
 
@@ -36,13 +35,9 @@ export function initCelebrate() {
       parts.push(`${cards.length} new cards`);
     }
     if (cards.length) actions.push({ label: 'Cards', onclick: () => openCheatsheet(cards[0]) });
-    const games = a.games || [];
-    if (games.length === 1) parts.push(`${store.gameMeta(games[0])?.name || games[0]} unlocked`);
-    else if (games.length) parts.push(`${games.length} games unlocked`);
-    if (games.length) actions.push({ label: 'Play', onclick: () => go(`/game/${games[0]}`) });
     if (parts.length) {
       toast(parts.join(' \u{B7} '), {
-        icon: stars.length ? 'star' : games.length ? 'unlock' : 'cheatsheet',
+        icon: stars.length ? 'star' : 'cheatsheet',
         tone: stars.length ? 'star' : 'good', timeout: 6000, actions,
       });
     }

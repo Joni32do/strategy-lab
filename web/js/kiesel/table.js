@@ -502,7 +502,7 @@ export class Table {
     const main = mine && s.phase === 'main';
     const hand = this.hands[YOU];
     this.deck.classList.toggle('waiting', !mine && !this.offer);
-    this.buildEl.classList.toggle('gone', s.round === 0 || Boolean(this.offer) || (mine && ['bird', 'drop', 'trail'].includes(s.phase)));
+    this.buildEl.classList.toggle('gone', s.round === 0);     // else it keeps its place, so the island stays put
     const pic = { road: roadIcon(this.colors[YOU], 34), village: villageIcon(this.colors[YOU], 38), town: townIcon(this.colors[YOU], 40), card: cardIcon(34) };
     this.buildEl.replaceChildren(...Object.keys(PIECE).map((kind) => {
       const can = covers(hand, COST[kind]);

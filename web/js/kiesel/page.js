@@ -17,6 +17,7 @@ import { gamesLog } from './finale.js';
 import { openRules } from './tour.js';
 import { found } from '../secrets/found.js';
 import { lumi } from './lumi.js';
+import { setFeedbackContext } from '../ui/feedback.js';
 
 const OPTS = 'lab.kiesel.opts';
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -52,7 +53,7 @@ export class KieselPage {
     else this.door();
   }
 
-  unmount() { this.table?.stop(); this.table = null; document.body.classList.remove('kiesel-on'); }
+  unmount() { setFeedbackContext(null); this.table?.stop(); this.table = null; document.body.classList.remove('kiesel-on'); }
 
   play(game) {
     this.table?.stop();
@@ -67,6 +68,7 @@ export class KieselPage {
         else { dropSaved(); this.table.stop(); dropSaved(); this.table = null; clear(this.el).append(this.root); this.door(); }
       },
     });
+    setFeedbackContext(() => ({ id: 'kiesel', name: 'Kiesel', view: 'table', replay: JSON.stringify({ ...game, game: 'kiesel', marks: [], story: [] }) }));
     window.kiesel = this.table;                    // for tests and the curious
     this.table.start();
   }

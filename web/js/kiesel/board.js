@@ -147,7 +147,7 @@ export class Board {
     this.el.classList.toggle('choosing', Boolean(kind));
     if (!kind) return;
     for (const id of list) {
-      if (kind === 'road') g.append(svg('line.kb-spot.road', { ...roadLine(id, 0.24), stroke: color }));
+      if (kind === 'road') g.append(svg('g.kb-spot.road', svg('line', { ...roadLine(id, 0.24), stroke: color, 'stroke-width': 27 }), svg('line', { ...roadLine(id, 0.24), stroke: '#fff', 'stroke-width': 14 })));
       else if (kind === 'tile') this.layers.glow.append(svg('polygon.kb-spot.tile', { points: hexPoints(90), transform: move(...tileAt(id)) }));
       else {
         const [x, y] = nodeAt(id);

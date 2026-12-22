@@ -23,7 +23,7 @@ export class SecretsPage {
       h('section.shelf', h('h2', 'For the really curious'), h('div.sec-more',
         link('#/solved', 'trophy', 'The answer shelf', 'How solved is every game? Full of spoilers.'),
         link(null, 'cheatsheet', 'Concept cards', 'The theory in small bites', () => openCheatsheet()),
-        link('#/history', 'history', 'Your history', 'Games, stars and replays')))));
+        link('#/history', 'history', 'Your games', 'Wins, records and replays')))));
     const item = LIST.find((x) => x.id === open && found(x.id));
     if (item) this.show(item);
   }

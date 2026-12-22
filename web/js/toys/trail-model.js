@@ -5,8 +5,7 @@
  *   chance   on ice the fox may slip sideways
  *   goal     the den; traps and getting lost end the walk
  *
- * Map letters: '.' grass, '#' rock, 'T' trap, '~' ice, 'D' den, 'S' start,
- * '*' a berry bush: a stop that is worth something, once per fox. */
+ * Map letters: '.' grass, '#' rock, 'T' trap, '~' ice, 'D' den, 'S' start. */
 
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];      // up, right, down, left
 export const STEPS = 60;

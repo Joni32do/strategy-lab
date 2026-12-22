@@ -5,10 +5,10 @@
 import { h, sleep } from '../dom.js';
 import { play } from '../fx/sound.js';
 import { openGuide } from '../ui/guide.js';
-import { COST, RES, apply, newGame, nodeDots, pips } from './engine.js';
+import { COST, apply, newGame, nodeDots, pips, roadSpots } from './engine.js';
 import { NODE_EDGES, NODE_NEXT, NODE_TILES, NODES } from './geo.js';
 import { chances, bestPlan, openingWorth, bestFirstRoad } from './brain.js';
-import { CARD_INFO, SEAT_COLOR, cardArt, cardIcon, die, face, pebbleIcon, resIcon, roadIcon, townIcon, villageIcon, youFace } from './art.js';
+import { SEAT_COLOR, cardArt, cardIcon, die, face, pebbleIcon, resIcon, roadIcon, townIcon, villageIcon, youFace } from './art.js';
 import { Board, nodeAt, tileAt } from './board.js';
 import { discover } from '../secrets/found.js';
 
@@ -85,7 +85,7 @@ export function rulesTour() {
     { title: 'First to 7 points wins', text: 'In the long game it is 10.',
       show: (st) => st.replaceChildren(h('div.guide-points', [[villageIcon(COLORS[0], 48), 'Village', '1'], [townIcon(COLORS[0], 54), 'Town', '2'], [roadIcon(COLORS[0], 46), 'Longest road, from 5 on', '2'], [cardArt(0, 54), 'Most scarecrows, from 3 on', '2'], [cardArt(4, 54), 'Lighthouse, hidden', '1']].map(([p, name, k]) => h('div', pic(p), h('b', name), h('strong', k))))) },
   ];
-  return { id: 'rules', label: 'Rules', icon: 'book', steps, more: 'How a computer sees it' };
+  return { id: 'rules', label: 'Rules', icon: 'book', steps, more: 'Computer view' };
 }
 
 /* The same island as a model: state, actions, chance, value. */
@@ -98,7 +98,7 @@ export function mindTour() {
     { title: 'A photo is enough', text: 'Who lives where, who holds what, whose turn it is. This photo is called the state. How the game got here does not matter any more.',
       show: (st) => { island(st, s); st.append(h('div.guide-tags', h('span', `${s.bld.filter(Boolean).length} villages`), h('span', `${s.road.filter((x) => x >= 0).length} roads`), h('span', `${s.hand.flat().reduce((a, b) => a + b, 0)} cards`), h('span', 'your turn'))); } },
     { title: 'Moves lead to new photos', text: 'Build, trade or pass: each move turns this photo into another one. The player to move chooses.',
-      show: (st) => { const b = island(st, s); b.spots('road', s.road.map((x, e) => (x < 0 && NODES && [0].some(() => true) ? e : -1)).filter((e) => e >= 0 && touches(s, e)), COLORS[0]); } },
+      show: (st) => { const b = island(st, s); b.spots('road', roadSpots(s, 0), COLORS[0]); } },
     { title: 'The dice choose too', text: 'After you, chance moves: eleven possible photos, each with its own probability.',
       show: (st) => st.replaceChildren(h('div.guide-chance', [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((k) => h('div', { class: k === 7 ? 'seven' : '' }, h('i', { style: { height: `${(6 - Math.abs(7 - k)) * 15}%` } }), h('b', String(k)), h('small', `${6 - Math.abs(7 - k)}/36`))))) },
     { title: 'Every photo has a price tag', text: 'The chance to win from here. A computer learns to guess it by playing thousands of games against itself.',
@@ -107,9 +107,7 @@ export function mindTour() {
       show: (st) => { const b = island(st, s); const a = plan.path[0]; if (a?.t === 'road') b.spotlight([{ e: a.e }]); if (a?.n != null) b.spotlight([{ n: a.n }]); st.append(h('div.guide-owl', { html: face('owl', 'think', 92) })); discover('vera'); } },
   ] };
 }
-const touches = (s, e) => NODE_EDGES.some((es) => es.includes(e) && es.some((f) => s.road[f] === 0));
 
 export function openRules(_, start = 'rules') {
   openGuide({ title: 'How to play Kiesel', tracks: [rulesTour(), mindTour()], start, cls: 'kiesel' });
 }
-export { CARD_INFO, RES };

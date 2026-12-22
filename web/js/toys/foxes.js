@@ -34,7 +34,7 @@ export function mount(root, { side }) {
     let running = false; let owl = false;
     side.replaceChildren(h('button.toy-lv', { onclick: () => pickLevel() }, `${at + 1}/${LEVELS.length}`));
 
-    const cells = m.cell.map((c, i) => h('div.fx-cell', { class: { '.': 'grass', S: 'grass', '~': 'ice', T: 'grass', D: 'grass', '#': 'grass', '*': 'grass' }[c], dataset: { i } },
+    const cells = m.cell.map((c, i) => h('div.fx-cell', { class: { '.': 'grass', S: 'grass', '~': 'ice', T: 'grass', D: 'grass', '#': 'grass' }[c], dataset: { i } },
       h('u'), PIC[c] ? h('span', { html: PIC[c] }) : null, h('b.arrow', { html: '<svg viewBox="0 0 40 40"><path d="M20 33V9M10 18 20 8 30 18" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>' })));
     const grid = h('div.fx-grid', { style: { '--w': m.W, '--h': m.H } }, cells);
     const canvas = h('canvas.fx-run');

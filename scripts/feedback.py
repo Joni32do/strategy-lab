@@ -1,7 +1,7 @@
 """Read the feedback issues sent from the app and rebuild their positions.
 
 The app's feedback button (web/js/ui/feedback.js) opens a GitHub issue
-labeled ``feedback`` whose body ends in a replay: game, params, seed, seats
+whose body ends in a replay: game, params, seed, seats
 and the action log. This script lists those issues and replays one, so the
 exact position the note talks about is on screen::
 
@@ -33,8 +33,10 @@ def gh(*args: str) -> str:
 
 
 def list_open() -> None:
-    issues = json.loads(gh("issue", "list", "--label", "feedback", "--state", "open",
-                           "--limit", "100", "--json", "number,title,createdAt"))
+    # Not by label: GitHub drops labels that the repository does not have.
+    issues = json.loads(gh("issue", "list", "--state", "open", "--limit", "100",
+                           "--json", "number,title,createdAt,body"))
+    issues = [it for it in issues if "\n- App: " in (it["body"] or "")]
     if not issues:
         print("No open feedback issues.")
     for it in issues:
@@ -52,6 +54,12 @@ def find_replay(texts: list[str]) -> dict | None:
 
 
 def replay(data: dict) -> None:
+    if data.get("game") == "kiesel":     # lives in the browser (web/js/kiesel)
+        s = data["s"]
+        print(f"Kiesel, round {s['round']}, phase {s['phase']}, seat {s['turn']} to move. To sit down at this table, "
+              "open the app, run this in the browser's console and then open #/kiesel?go=on:\n")
+        print(f"localStorage.setItem('lab.kiesel.game', {json.dumps(json.dumps(data))})")
+        return
     from strategy_lab.core import Seat, Session
     from strategy_lab.core import registry
 
