@@ -32,13 +32,13 @@ class ConnectFour(MNKGame):
 
     rows, cols, k, gravity = 6, 7, 4, True
     shapes = ("disc", "disc")
-    seat_names = ("Red", "Yellow")
+    seat_names = ("Blue", "Red")
 
     rulebook = Rulebook(
         summary="Two players drop colored discs into a 7-column, 6-row frame. A disc falls "
                 "to the lowest free spot. Four in a row wins.",
         steps=(
-            ("The board", "Seven columns, six rows, standing upright. Red moves first."),
+            ("The board", "Seven columns, six rows, standing upright. Blue moves first."),
             ("A move", "Choose a column. Your disc falls to the lowest empty spot in it."),
             ("Winning", "Four of your discs in a row, column or diagonal win at once."),
             ("Draw", "If all 42 spots fill with no line of four, the game is a draw."),
@@ -79,7 +79,7 @@ class ConnectFour(MNKGame):
 
     models = (
         Model("board", "Raw board", True,
-              state="the 6x7 grid of red, yellow and empty, plus whose turn it is",
+              state="the 6x7 grid of blue, red and empty, plus whose turn it is",
               size="4,531,985,219,092 reachable positions (Tromp)",
               actions="the columns that are not full (at most 7)",
               transition="your disc falls, then the opponent replies: from your seat the "

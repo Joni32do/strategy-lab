@@ -8,6 +8,7 @@ together with the scene to draw. See :mod:`strategy_lab.core.session`.
 =============================  =================================================
 ``GET  /api/catalog``          chapters -> families -> games, with lock state
 ``GET  /api/games/<id>``       rulebook, params, bots, cards, challenges, lenses
+``GET  /api/games/<id>/guide`` the rules in pictures, and the game as a computer sees it
 ``POST /api/play``             replay + act + advance; returns scene and log
 ``POST /api/lens/<id>``        run a lens on the current position
 ``POST /api/simulate``         a card stack against a bot over many games
@@ -24,6 +25,7 @@ together with the scene to draw. See :mod:`strategy_lab.core.session`.
 
 from __future__ import annotations
 
+import dataclasses
 import time
 import uuid
 from pathlib import Path
@@ -36,7 +38,7 @@ from strategy_lab.core.match import highlights, lab_run, simulate
 from strategy_lab.core.policy import RulePolicy
 from strategy_lab.core.session import ReplayError, Seat, Session
 from strategy_lab.history import Store
-from strategy_lab.learn import progress, shelves
+from strategy_lab.learn import guides, progress, shelves
 from strategy_lab.learn.concepts import all_concepts
 from strategy_lab.learn.curriculum import CHAPTERS
 from strategy_lab.lenses import all_lenses, lenses_for
@@ -198,6 +200,15 @@ def create_app(data_dir: str | Path | None = None, dev: bool = False) -> Flask:
         d["stats"] = progress.stats(store.events(game=gid))["games"].get(gid)
         d["defaultSeats"] = [s.to_json() for s in default_seats(game)]
         return jsonify(d)
+
+    @app.get("/api/games/<gid>/guide")
+    def game_guide(gid: str):
+        try:
+            game = registry.create(gid)
+        except KeyError as e:
+            raise ApiError(str(e), 404) from None
+        return jsonify({"pages": guides.pages(game),
+                        "models": [dataclasses.asdict(m) for m in game.models]})
 
     # ----------------------------------------------------------------- play
     @app.post("/api/play")

@@ -22,7 +22,7 @@ export const LIST = [
     text: 'Pebbles pay you when the dice do not. A dry spell still hurts, but less. Trading big swings for small ones is what every insurance sells.', word: 'Variance' },
   { id: 'hotdice', group: 'luck', icon: 'pig', title: 'Quit while you are ahead', riddle: 'Hold at 20 or more in the pig game.',
     text: 'With 20 points on the table, one more roll wins 20 out of 6 on average and risks all 20 with chance 1 in 6. Win and loss balance exactly there. Below 20: roll. Above: hold.', word: 'Optimal stopping', toy: 'foxes' },
-  { id: 'duel', group: 'luck', icon: 'scale', title: 'Your gut is a bad statistician', riddle: 'Be right five times in a row in the Odds duel.',
+  { id: 'duel', group: 'luck', icon: 'scale', title: 'Your gut is a bad statistician', riddle: 'Be right five times in a row in "Which is likelier?"',
     text: 'Most people judge chances by how easily an example comes to mind. Counting the ways beats the gut nearly every time, and you just did it five times in a row.', word: 'Base rates', toy: 'duel' },
 
   /* people */
@@ -60,6 +60,8 @@ export const LIST = [
     text: 'Lumi played against herself and asked after every game: what did the winner have that the loser had not? Do that a few thousand times and you get Vera.', word: 'Self-play', toy: 'lumi' },
   { id: 'explore', group: 'machines', icon: 'compass', title: 'Try something silly now and then', riddle: 'Find the best machine in the slot game.',
     text: 'If you always take what worked so far, you never find what works better. If you always try new things, you never enjoy the best. Every learner has to pay for curiosity.', word: 'Exploration', toy: 'pet' },
+  { id: 'state', group: 'machines', icon: 'layers', title: 'The art of forgetting', riddle: 'Any game, behind the "?": see it as a computer, and tap every memory.',
+    text: 'Nobody can remember everything, not even a machine. Keep exactly what decides the future and it learns faster and loses nothing. Forget one thing too many, and two very different moments look the same to it.', word: 'State space, Markov property', toy: 'foxes' },
 
   /* heads */
   { id: 'head-hilde', group: 'heads', icon: 'heart', title: 'Good enough is fine', riddle: 'Beat Hilde.',

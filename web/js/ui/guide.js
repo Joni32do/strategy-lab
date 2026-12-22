@@ -3,7 +3,7 @@
  *   openGuide({ title, tracks: [{ id, label, icon, steps }], start: 'rules' })
  *
  * A step is {title, text, show(stage, ctx)}. show() draws into the stage and
- * may return a cleanup function. The same viewer explains the rules and, as
+ * may return a cleanup function. A track may end with a link: extra = {label, on}. The same viewer explains the rules and, as
  * a second track, how a computer sees the game (state, moves, chance, goal). */
 
 import { clear, h } from '../dom.js';
@@ -20,12 +20,13 @@ export function openGuide({ title, tracks, start = null, onClose = null, cls = '
   const stage = h('div.guide-stage');
   const head = h('h3'); const text = h('p');
   const dots = h('div.guide-dots');
+  const extra = h('button.guide-extra', { onclick: () => { const { on } = track.extra; close(); on(); } });
   const back = h('button.guide-btn', { 'aria-label': 'Back', onclick: () => go(-1) }, icon('arrow-left'));
   const next = h('button.guide-btn.go', { onclick: () => go(1) });
   const tabs = h('div.guide-tabs', tracks.length > 1 ? tracks.map((t) => h('button', { dataset: { id: t.id }, onclick: () => { play('tap'); track = t; at = 0; draw(); } }, icon(t.icon || 'book'), t.label)) : h('b', title));
   const el = h('div.guide', { class: cls, role: 'dialog', 'aria-label': title },
     h('header', tabs, h('button.guide-x', { 'aria-label': 'Close', onclick: () => close() }, icon('close'))),
-    stage, h('footer', h('div.guide-words', head, text), h('div.guide-nav', back, dots, next)));
+    stage, h('footer', h('div.guide-words', head, text, extra), h('div.guide-nav', back, dots, next)));
 
   function go(d) {
     play('tap');
@@ -42,6 +43,7 @@ export function openGuide({ title, tracks, start = null, onClose = null, cls = '
     dots.replaceChildren(...track.steps.map((_, i) => h('i', { class: i === at ? 'on' : i < at ? 'done' : '' })));
     back.style.visibility = at ? 'visible' : 'hidden';
     next.replaceChildren(at + 1 < track.steps.length ? 'Next' : track.more && tracks[tracks.indexOf(track) + 1] ? track.more : 'Got it');
+    extra.hidden = !track.extra || at + 1 < track.steps.length; extra.textContent = track.extra?.label || '';
     cleanup?.(); cleanup = null;
     const keep = step.keep && stage.childElementCount;
     if (!keep) clear(stage);

@@ -35,6 +35,7 @@ async function req(method, url, body) {
 export const api = {
   catalog: () => req('GET', '/api/catalog'),
   game: (id) => req('GET', `/api/games/${encodeURIComponent(id)}`),
+  guide: (id) => req('GET', `/api/games/${encodeURIComponent(id)}/guide`),
   play: (body) => req('POST', '/api/play', body),
   lens: (id, body) => req('POST', `/api/lens/${encodeURIComponent(id)}`, body),
   simulate: (body) => req('POST', '/api/simulate', body),

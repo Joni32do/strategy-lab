@@ -47,7 +47,7 @@ def test_four_in_every_direction_wins():
 def test_metadata_and_inheritance():
     assert ConnectFour.lineage() == ["Game", "MNKGame", "ConnectFour"]
     assert (ConnectFour.rows, ConnectFour.cols, ConnectFour.k) == (6, 7, 4)
-    assert ConnectFour.seat_names == ("Red", "Yellow")
+    assert ConnectFour.seat_names == ("Blue", "Red")
     ids = [c.id for c in ConnectFour.cards()]
     assert ids[:3] == ["win", "block", "center"]
     assert {"no-gift", "double", "middle"} <= set(ids)
@@ -62,7 +62,7 @@ def test_opening_has_four_classes_under_the_mirror():
 
 def test_no_gift_vetoes_a_drop_that_lets_the_opponent_win_above():
     g = ConnectFour()
-    # Yellow holds row 4, columns 0-2. If red drops in column 3 (landing on the
+    # Red holds row 4, columns 0-2. If blue drops in column 3 (landing on the
     # bottom row) yellow completes four on the cell above.
     s = board_from({(5, 0): 0, (5, 1): 1, (5, 2): 0,
                     (4, 0): 1, (4, 1): 1, (4, 2): 1}, to_move=0)

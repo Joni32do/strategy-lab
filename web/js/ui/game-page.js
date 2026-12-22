@@ -1,8 +1,9 @@
 /* The game page: two views of one game.
  *
- *   Play    You against a bot. The screen shows only the game: scores, the
- *           board, your moves and a row of icons (undo, new game, move log,
- *           rules, lenses). Whose turn it is shows on the scoreboard.
+ *   Play    You against a bot. The screen shows only the game: one row on
+ *           top (back, scores, menu), the board, your moves, undo and the
+ *           rules. Everything else (moves, goals, lenses, the lab) waits in
+ *           the menu until you are curious.
  *   Lab     The Strategy Lab (ui/lab-view.js): build a strategy from cards,
  *           run it against a bot over many games, watch the highlights in
  *           a small window that borrows this page's board.
@@ -11,9 +12,10 @@
  * server replays it on every request (strategy_lab/core/session.py). In
  * Play, bots and chance step one request at a time so you can follow them.
  *
- * Rules, goals and lenses share one panel, closed by default: beside the
- * board on wide screens, over it on phones. A lens keeps its badges on the
- * board after the panel closes.
+ * The rules are a guided view (game-guide.js). Written rules, goals and
+ * lenses share one panel, closed by default: beside the board on wide
+ * screens, over it on phones. A lens keeps its badges on the board after
+ * the panel closes.
  *
  * The page fills the window, and fit() scales the board to its frame
  * (FIT_QUERY). */
@@ -23,18 +25,26 @@ import { clear, h, local, prob, randomSeed, sleep, uid } from '../dom.js';
 import { icon } from '../icons.js';
 import { store } from '../store.js';
 import { go } from '../router.js';
-import { skin } from '../skins/registry.js';
-import { ensureViews, viewClass } from '../views/registry.js';
 import { lensClass } from '../lenses/registry.js';
 import { conceptName } from '../lenses/lens.js';
 import { md } from '../text.js';
-import { setFeedbackContext } from './feedback.js';
+import { openFeedback, setFeedbackContext } from './feedback.js';
 import { closeSheet, sheet, toast } from './shell.js';
 import { openCheatsheet } from './cheatsheet.js';
 import { confetti } from './celebrate.js';
-import { starRow } from './gallery.js';
-import { botLevel, botsByLevel, levelIcon, levelPicker } from './level.js';
+import { starRow } from './stars.js';
+import { LEVELS, botLevel, botsByLevel, levelPicker } from './level.js';
 import { LabView } from './lab-view.js';
+import { bestBox, drawScene, measure, place } from './board.js';
+import { cover, coverColor } from './covers.js';
+import { openGameGuide } from './game-guide.js';
+import { face } from '../kiesel/art.js';
+import { play, setSound, soundOn } from '../fx/sound.js';
+import { hapticsOn, knock, setHaptics } from '../fx/haptics.js';
+import { watchGame } from '../secrets/watch.js';
+
+/* The islanders of Kiesel sit in for the bots, wiser ones for stronger bots. */
+const FACES = ['hedgehog', 'squirrel', 'otter', 'boar', 'owl'];
 
 const CHANCE = -1;
 /* Keep both in sync with the media queries in css/app.css. */
@@ -42,7 +52,7 @@ const FIT_QUERY = '(min-height: 480px)';
 const WIDE_QUERY = '(min-width: 1081px)';
 const NARROW_QUERY = '(max-width: 760px)';
 const MAX_ZOOM = 2.2;
-const MIN_ZOOM = 0.25;
+
 export class GamePage {
   async mount(el, params) {
     this.el = el;
@@ -58,14 +68,22 @@ export class GamePage {
     this.view = 'play';
     this.labOpen = false;
     this.tab = local.get(`lab.tab.${this.id}`, 'rules');
+    // Python may still be asleep (a phone wakes it up only now).
+    const known = store.gameMeta(this.id) || {};
+    this.wait = h('div.waking', { style: { '--g1': coverColor(this.id) } }, h('span.waking-pic', { html: cover(this.id) }), h('b', known.name || 'One moment'), h('p', known.tagline || ''), h('div.waking-bar', h('i')));
+    el.append(this.wait);
     try {
+      await store.ready();
       this.detail = await api.game(this.id);
     } catch (e) {
+      this.wait.remove();
       el.append(h('div.page.narrow', h('h2', 'Game not found'), h('p', e.message), h('a.btn', { href: '#/' }, icon('map'), 'Games')));
       return;
     }
+    if (!this.alive) return;
+    this.wait.remove();
     this.meta = store.gameMeta(this.id) || {};
-    if (this.meta.unlocked === false) { this.lockedScreen(); return; }
+    local.set('lab.recent', [this.id, ...local.get('lab.recent', []).filter((x) => x !== this.id)].slice(0, 6));
     this.build();
     setFeedbackContext(() => this.feedbackContext());
     this.offs = [
@@ -78,7 +96,7 @@ export class GamePage {
     document.addEventListener('keydown', this.keys);
     if (params.replay) {
       await this.startReplay(params.replay);
-    } else if (!this.detail.playableByHuman || local.get(`lab.view.${this.id}`, 'play') === 'lab') {
+    } else if (!this.detail.playableByHuman || params.view === 'lab') {
       await this.setView('lab');
     } else {
       await this.enterPlay();
@@ -104,20 +122,19 @@ export class GamePage {
     return { id: this.id, name: this.detail.name, view: this.view, sess: this.sess, extra };
   }
 
-  lockedScreen() {
-    this.el.append(h('div.page.narrow.locked-screen', icon('lock', { size: 40 }), h('h2', this.detail.name),
-      h('a.btn.primary', { href: '#/' }, icon('map'), 'Games')));
-  }
-
   /* ------------------------------------------------------------------ layout */
   build() {
     const d = this.detail;
     const color = this.meta.chapterColor || 'slate';
-    this.root = h('div.page.game-page', { style: { '--cc': `var(--c-${color})` }, dataset: { view: 'play' } });
+    this.root = h('div.page.game-page', { style: { '--cc': `var(--c-${color})`, '--gc': coverColor(this.id) }, dataset: { view: 'play', game: this.id } });
     this.switchEl = h('div.view-switch');
+    this.headScore = h('div.head-score');
+    const home = this.meta.room === 'ideas' ? '#/playground' : this.id === 'catan' ? '#/kiesel' : '#/';
     this.head = h('header.game-head',
-      h('div.game-title', h('span.title-icon', icon(d.icon)), h('h1', d.name)),
-      this.switchEl);
+      h('button.head-btn', { 'aria-label': 'Back', title: 'Back', onclick: () => { play('tap'); if (this.view === 'lab' && d.playableByHuman) this.setView('play'); else location.hash = home; } }, icon('back')),
+      h('div.game-title', h('h1', d.name)), this.headScore,
+      this.switchEl,
+      h('button.head-btn', { 'aria-label': 'Menu', title: 'Menu', onclick: () => this.menu() }, icon('more')));
     // Read out to screen readers only: the scoreboard shows whose turn it is.
     this.statusEl = h('div.status-line.sr-only', { 'aria-live': 'polite' });
     this.scoreEl = h('div.scoreboard');
@@ -128,8 +145,8 @@ export class GamePage {
     this.setupEl = h('div.setup.hidden');
     this.notice = h('div.notice.hidden');
     this.wrapEl = h('div.board-wrap', this.boardEl, this.bannerEl, this.setupEl);
-    this.stage = h('section.stage',
-      this.notice, this.statusEl, this.scoreEl, this.wrapEl, this.barEl, this.controlsEl);
+    this.headScore.append(this.scoreEl);
+    this.stage = h('section.stage', this.notice, this.statusEl, this.wrapEl, this.barEl, this.controlsEl);
     this.tabsEl = h('nav.dock-tabs');
     this.panelEl = h('div.dock-panel');
     this.dock = h('aside.dock', { 'aria-label': 'Rules and lenses' },
@@ -147,11 +164,9 @@ export class GamePage {
     this.fitter.observe(this.boardEl);
   }
 
-  /* Scale the board to fill its frame. Transforms leave offsetWidth and
-   * offsetHeight alone, so measuring never feeds back. The scale fits the
-   * largest board seen since the frame last changed size, so a board that
-   * grows and shrinks every move (a row that comes and goes) does not
-   * pulse. */
+  /* Fill the frame with the board, whatever its shape (ui/board.js). The
+   * layout is kept while it still fits: a board that changes a little every
+   * move does not pulse. */
   fit() {
     const area = this.boardEl;
     const bar = document.querySelector('.topbar');
@@ -160,23 +175,23 @@ export class GamePage {
     // keep the board at full width and let the frame scroll to the panels.
     const stacked = this.view === 'play' && area.classList.contains('split') && matchMedia(NARROW_QUERY).matches;
     this.wrapEl.classList.toggle('scroll', stacked);
-    if (!matchMedia(FIT_QUERY).matches || stacked) { area.style.transform = ''; this.fitBox = null; return; }
+    if (!matchMedia(FIT_QUERY).matches || stacked) { area.style.transform = ''; area.style.width = ''; this.fitBox = null; return; }
     const cs = getComputedStyle(this.wrapEl);
     const w = this.wrapEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const hgt = this.wrapEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    let cw = 0;
-    for (const c of area.children) cw = Math.max(cw, c.offsetWidth);
-    let ch = area.offsetHeight;
-    if (!cw || !ch || w <= 0 || hgt <= 0) return;
-    const box = this.fitBox;
-    if (box && box.w === w && box.h === hgt) {
-      cw = Math.max(cw, box.cw);
-      ch = Math.max(ch, box.ch);
+    if (!area.childElementCount || w <= 0 || hgt <= 0) return;
+    const old = this.fitBox;
+    let box = old && old.w === w && old.h === hgt ? old : null;
+    if (box) {
+      const now = measure(area, box.lw);
+      if (now.lw > box.lw + 1 || now.ch > box.ch + 1) box = null;
     }
-    this.fitBox = { w, h: hgt, cw, ch };
-    const s = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, w / cw, hgt / ch));
-    const dy = Math.max(0, (hgt - ch * s) / 2);
-    area.style.transform = `translateY(${dy}px) scale(${s})`;
+    if (!box) {
+      box = { ...bestBox(area, w, hgt, MAX_ZOOM), w, h: hgt };
+      if (old && old.w === w && old.h === hgt && old.lw === box.lw) box.ch = Math.max(box.ch, old.ch);
+    }
+    this.fitBox = box;
+    place(area, box, w, hgt, MAX_ZOOM);
   }
 
   /* ------------------------------------------------------------------- views */
@@ -193,7 +208,6 @@ export class GamePage {
     if (v === this.view && (this.state || v === 'lab')) return;
     const was = this.view;
     this.view = v;
-    if (this.detail.playableByHuman) local.set(`lab.view.${this.id}`, v);
     this.paused = false;
     this.root.dataset.view = v;
     this.hideSetup();
@@ -216,11 +230,36 @@ export class GamePage {
     }
     this.labView?.stop();
     this.stage.insertBefore(this.wrapEl, this.barEl);
-    this.stage.insertBefore(this.scoreEl, this.wrapEl);
+    this.headScore.append(this.scoreEl);
     this.speed = 1;
     if (was === 'lab') { this.steps = []; this.state = null; this.views = []; }
     await this.enterPlay();
   }
+
+  /* Everything that is not playing lives here. */
+  menu() {
+    play('tap');
+    const d = this.detail;
+    const item = (ic, title, text, on) => h('button.gm-item', { onclick: () => { closeSheet(); play('tap'); on(); } }, h('span.pic', icon(ic)), h('span', h('b', title), text ? h('small', text) : null));
+    const inPlay = this.view === 'play' && !this.replay;
+    sheet(h('div.gm',
+      inPlay ? h('div.gm-grid',
+        item('reset', 'New game', 'Opponents and variants', () => this.showSetup()),
+        item('book', 'Rules', 'In a few pictures', () => this.rules()),
+        item('history', 'Moves', 'What happened so far', () => this.openLog()),
+        item('trophy', 'Goals', 'Little challenges', () => this.openLab('goals'))) : null,
+      inPlay && d.lenses.length ? [h('h3', 'X-ray glasses'), h('div.gm-lens', d.lenses.map((l) => h('button', { class: this.labOpen && this.tab === l.id ? 'on' : '', title: l.blurb || l.title, onclick: () => { closeSheet(); play('flip'); this.openLab(l.id); } }, icon(l.icon), h('span', l.title))))] : null,
+      h('h3', 'Behind the curtain'),
+      h('div.gm-list',
+        d.playableByHuman ? item(this.view === 'lab' ? 'gamepad' : 'flask', this.view === 'lab' ? 'Back to the game' : 'The lab', this.view === 'lab' ? '' : 'Build a strategy and let it play', () => this.setView(this.view === 'lab' ? 'play' : 'lab')) : null,
+        d.models?.length ? item('brain', 'How a computer sees it', 'States, moves, chance and goal', () => this.rules('mind')) : null,
+        item('feedback', 'Something is off?', 'Tell us, with this position attached', () => openFeedback()),
+        h('div.gm-switches', h('label.toggle', h('input', { type: 'checkbox', checked: soundOn(), onchange: (e) => setSound(e.target.checked) }), 'Sound'),
+          h('label.toggle', h('input', { type: 'checkbox', checked: hapticsOn(), onchange: (e) => setHaptics(e.target.checked) }), 'Vibration')))), { title: d.name });
+  }
+
+  /* The guided view (ui/game-guide.js). */
+  rules(track = 'rules') { openGameGuide(this, track); }
 
   /* ------------------------------------------------------------------- setup */
   /* The setup you used last, else the Medium bot with you in the first seat. */
@@ -315,6 +354,8 @@ export class GamePage {
     }
     if (!this.alive || this.view !== 'play') return null;
     if (res.error) toast(res.error, { tone: 'warn' });
+    if (!full && !extra.undo) this.sounds(res, extra.action != null);
+    if (extra.action != null) watchGame(this.id, res, this.sess.seat);
     if (full || res.count < this.steps.length || extra.undo) this.steps = res.steps;
     else this.steps = this.steps.concat(res.steps.filter((st) => st.i >= this.steps.length));
     this.sess.log = res.log;
@@ -325,6 +366,16 @@ export class GamePage {
     await this.render(res);
     if (res.achieved) store.achieved(res.achieved);
     return res;
+  }
+
+  /* One soft sound per request: yours, theirs, dice, the end. */
+  sounds(res, mine) {
+    const fresh = res.steps.filter((st) => st.i >= this.steps.length);
+    if (!fresh.length) return;
+    if (res.terminal) { play(res.outcome === 'win' ? 'win' : res.outcome === 'loss' ? 'lose' : 'turn'); knock('firm'); return; }
+    const last = fresh[fresh.length - 1];
+    if (last.p === CHANCE) play('land');
+    else if (mine) { play('pop'); knock(); } else if (this.speed <= 1) play('rival', last.i % 5);
   }
 
   async act(action) {
@@ -395,25 +446,12 @@ export class GamePage {
   /* ------------------------------------------------------------------ render */
   async render(res) {
     const scene = res.scene || { parts: [] };
-    const parts = scene.parts || [];
-    await ensureViews(parts.map((p) => p.view));
-    const sk = skin();
-    const same = this.views.length === parts.length
-      && this.views.every((v, i) => v.constructor === viewClass(parts[i].view, sk));
-    if (!same) {
-      clear(this.boardEl);
-      const ctx = {
-        onAction: (a) => this.act(a),
-        interactive: () => this.view === 'play' && Boolean(this.state?.humanTurn) && !this.busy && !this.replay,
-        names: this.seatNames(),
-        viewer: res.viewer,
-      };
-      this.views = parts.map((p) => new (viewClass(p.view, sk))(ctx));
-      this.views.forEach((v) => this.boardEl.append(v.el));
-    }
-    this.views.forEach((v) => { v.ctx.names = this.seatNames(); v.ctx.viewer = res.viewer; });
-    parts.forEach((p, i) => this.views[i].update(p));
-    this.boardEl.classList.toggle('split', scene.layout === 'split');
+    this.views = await drawScene(this.boardEl, this.views, scene, {
+      onAction: (a) => this.act(a),
+      interactive: () => this.view === 'play' && Boolean(this.state?.humanTurn) && !this.busy && !this.replay,
+      names: this.seatNames(),
+      viewer: res.viewer,
+    });
     this.boardEl.classList.toggle('interactive', this.view === 'play' && Boolean(res.humanTurn) && !this.replay);
     this.drawStatus(res);
     this.drawScore(res, scene);
@@ -452,6 +490,13 @@ export class GamePage {
     });
   }
 
+  /* Who sits there? The stronger the bot, the wiser the face. */
+  faceOf(owner) {
+    const level = Math.max(1, botLevel(this.detail, this.sess.seats[owner].bot));
+    const bots = this.sess.seats.map((x, i) => (x.kind === 'bot' ? i : -1)).filter((i) => i >= 0);
+    return FACES[(level - 1 + bots.indexOf(owner)) % FACES.length];
+  }
+
   hasHuman() { return (this.sess?.seats || []).some((s) => s.kind === 'human'); }
 
   drawStatus(res) {
@@ -484,7 +529,7 @@ export class GamePage {
         class: `${p.active ? 'active' : ''}${seat && isMine(seat) ? ' me' : ''}`,
         style: { '--pc': `var(--p${owner % 6})` },
       }, h('span.score-dot'),
-      seat?.kind === 'bot' && !isMine(seat) ? levelIcon(botLevel(this.detail, seat.bot), 16) : null,
+      seat?.kind === 'bot' && !isMine(seat) ? h('span.score-face', { title: LEVELS[Math.max(0, botLevel(this.detail, seat.bot) - 1)], html: face(this.faceOf(owner), res.terminal ? (res.outcome === 'win' ? 'sad' : 'glad') : p.active ? 'think' : 'calm', 28) }) : null,
       h('div.score-name', h('strong', p.name), h('span.small.muted', p.sub || '')),
       p.score != null ? h('span.score-val.num', fmtNum(p.score)) : null);
     }));
@@ -520,18 +565,16 @@ export class GamePage {
     const res = this.state;
     const canUndo = this.steps.some((st) => this.sess.seats[st.p]?.kind === 'human');
     const left = h('div.ctl-group',
-      iconBtn('undo', 'Undo (u)', () => this.undo(), !canUndo || this.busy),
+      iconBtn('undo', 'Undo (u)', () => { play('card'); this.undo(); }, !canUndo || this.busy),
       iconBtn('reset', 'New game (n)', () => this.showSetup()),
       !res.terminal && !res.humanTurn ? iconBtn('skip', 'Skip to my turn', () => this.skip()) : null);
-    const right = h('div.ctl-group',
-      iconBtn('history', 'Moves', () => this.openLog()),
-      iconBtn('book', 'Rules', () => this.toggleLab('rules'), false, this.labOpen && this.tab === 'rules' ? 'on' : ''),
-      this.lensButton());
+    const right = h('div.ctl-group', this.lensButton(),
+      h('button.ctl-rules', { title: 'Rules', 'aria-label': 'Rules', onclick: () => this.rules() }, '?'));
     this.controlsEl.append(left, right);
   }
 
-  /* The eye opens the lenses. While a lens draws on the board and the
-   * panel is closed, it becomes a chip: tap to reopen, x to turn it off. */
+  /* While a lens draws on the board and its panel is closed, it is a chip:
+   * tap to reopen, x to turn it off. The lenses themselves are in the menu. */
   lensButton() {
     const lenses = this.detail.lenses;
     if (!lenses.length) return null;
@@ -541,9 +584,7 @@ export class GamePage {
         h('button.chip.on', { onclick: () => this.openLab(active.id), title: active.blurb || active.title }, icon(active.icon), h('span', active.title)),
         h('button.lens-off', { onclick: () => this.openTab('rules'), title: 'Turn off', 'aria-label': 'Turn off' }, icon('close')));
     }
-    const last = local.get(`lab.lastLens.${this.id}`, null);
-    const id = active?.id || (lenses.some((l) => l.id === last) ? last : lenses[0].id);
-    return iconBtn('eye', 'Lenses', () => this.toggleLab(id), false, active ? 'on' : '');
+    return null;
   }
 
   drawLog() {
@@ -567,18 +608,16 @@ export class GamePage {
   drawBanner(res) {
     const out = res.outcome;
     const title = out === 'win' ? 'You win!' : out === 'draw' ? 'Draw' : out === 'loss' ? 'You lose' : 'Game over';
-    const next = store.nextGame();
+    const them = (this.sess.seats || []).findIndex((x) => x.kind === 'bot');
     const scores = this.seatNames().map((n, i) => h('span.chip', { style: { '--pc': `var(--p${i % 6})` } },
       h('span.score-dot'), `${n}: ${fmtNum(res.returns[i])}`));
     clear(this.bannerEl).append(h('div.banner-card', { class: `out-${out || 'over'}` },
       h('button.btn.ghost.icon-only.small.banner-x', { onclick: () => this.bannerEl.classList.add('hidden'), title: 'Look at the board', 'aria-label': 'Close' }, icon('close')),
-      h('div.banner-icon', icon(out === 'win' ? 'trophy' : out === 'draw' ? 'scale' : out === 'loss' ? 'brain' : 'flag', { size: 30 })),
+      them >= 0 ? h('span.banner-face', { html: face(this.faceOf(them), out === 'win' ? 'sad' : 'glad', 92) }) : h('div.banner-icon', icon(out === 'win' ? 'trophy' : 'flag', { size: 30 })),
       h('h2', title),
       h('div.row.wrap.center', scores),
-      h('div.row.wrap.center',
-        h('button.btn.primary', { onclick: () => this.start({ bot: this.sess.bot, seat: this.sess.seat, params: this.sess.params }) }, icon('reset'), 'Again'),
-        h('button.btn', { onclick: () => this.setView('lab') }, icon('flask'), 'Lab'),
-        next && next.id !== this.id ? h('button.btn.ghost', { onclick: () => go(`/game/${next.id}`) }, 'Next', icon('arrow-right')) : null)));
+      h('button.toy-go', { onclick: () => { play('star'); this.start({ bot: this.sess.bot, seat: this.sess.seat, params: this.sess.params }); } }, 'Again'),
+      h('div.row.wrap.center', h('button.toy-link', { onclick: () => this.showSetup() }, 'Change opponent'), h('a.toy-link', { href: '#/' }, 'Other games'))));
     this.bannerEl.classList.remove('hidden');
     if (out === 'win' && this.celebrated !== this.sess.sid) { this.celebrated = this.sess.sid; confetti(); }
   }
@@ -598,11 +637,6 @@ export class GamePage {
     this.root.classList.remove('lab-open');
     if (matchMedia(WIDE_QUERY).matches) local.set('lab.labOpen', false);
     this.drawControls();
-  }
-
-  toggleLab(tab) {
-    if (this.labOpen && this.tab === tab) this.closeLab();
-    else this.openLab(tab);
   }
 
   drawTabs() {
