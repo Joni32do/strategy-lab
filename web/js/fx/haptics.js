@@ -25,7 +25,7 @@ function tick() {
 
 /** kind: light, firm or a pattern in ms ([on, off, on]). */
 export function knock(kind = 'light') {
-  if (!on) return;
+  if (!on || navigator.userActivation?.hasBeenActive === false) return;   // browsers refuse before the first tap
   try {
     if (navigator.vibrate) navigator.vibrate(Array.isArray(kind) ? kind : kind === 'firm' ? 22 : 9);
     else tick();

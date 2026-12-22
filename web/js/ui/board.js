@@ -26,6 +26,9 @@ export async function drawScene(area, views, scene, ctx) {
   views.forEach((v) => Object.assign(v.ctx, ctx));
   parts.forEach((p, i) => views[i].update(p));
   area.classList.toggle('split', scene.layout === 'split');
+  // A ring of streets has an empty middle: dice, money and decisions go there.
+  const middle = views[0]?.el.querySelector('.track-center');
+  if (middle && views.length > 1) { middle.classList.add('hosts'); middle.append(...views.slice(1).map((v) => v.el)); }
   return views;
 }
 

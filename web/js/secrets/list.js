@@ -16,6 +16,8 @@ export const LIST = [
     text: 'Two dice can land in 36 ways. Six of them make a 7, only one makes a 12. So the magpie comes once in six rolls on average, more often than any other number.', word: 'Probability distribution', toy: 'duel' },
   { id: 'dots', group: 'luck', icon: 'dice', title: 'The dots are the odds', riddle: 'Tap a piece of land on Kiesel.',
     text: 'The dots under a number count the ways to roll it, out of 36. A corner with 12 dots pays on every third roll. Add the dots around a corner and you know what it is worth.', word: 'Expected value', toy: 'duel' },
+  { id: 'hope', group: 'luck', icon: 'star', title: 'Count the misses', riddle: 'Before you roll, tap the numbers you hope for.',
+    text: 'Will an 8 come in the next four rolls? Counting the hits gets messy. Count the misses: 31 of 36 rolls are no 8, so all four miss with 0.86 times itself four times, about 55%. The rest, 45%, is your chance. Small chances add up faster than you think.', word: 'At least once: the complement', toy: 'duel' },
   { id: 'diary', group: 'luck', icon: 'chart', title: 'Dice have no memory', riddle: 'Two small dice lie on the water after every roll.',
     text: 'After ten rolls without an 8, the next 8 is exactly as likely as before. Our heads are sure that it is "due". That feeling has a name, and casinos live on it.', word: 'Gambler\'s fallacy', toy: 'duel' },
   { id: 'pebbles', group: 'luck', icon: 'coin', title: 'Insurance against bad luck', riddle: 'Three small stones buy a wish.',

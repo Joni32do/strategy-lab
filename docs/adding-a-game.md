@@ -8,7 +8,7 @@ uv run python -m strategy_lab serve --dev
 ```
 
 The new file `strategy_lab/games/race_to_50.py` is a complete, playable
-draft. Open the Workbench chapter in the gallery and play it.
+draft. Open it at `#/game/<id>` and play it.
 
 ## 2. Iterate while playing
 

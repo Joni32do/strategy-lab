@@ -6,7 +6,7 @@ Plain ES modules, no build step, served by Flask from `web/`.
 | --- | --- |
 | `js/main.js` | boot, routes, dev live reload |
 | `js/store.js` | profile, progress, catalog, events (`achieved`, `reloaded`) |
-| `js/ui/gallery.js` | game tiles in learning-path order, grouped by chapter color |
+| `js/ui/home.js` | the start page: Kiesel, then shelves of games (`strategy_lab/learn/shelves.py`) |
 | `js/ui/game-page.js` | Play view, undo, replay, the rules and lenses panel |
 | `js/ui/lab-view.js` | Lab view: strategy (cards or weights), runs, highlight window |
 | `js/ui/feedback.js` | feedback sheet: a prefilled GitHub issue with the replay (`scripts/feedback.py` reads it) |

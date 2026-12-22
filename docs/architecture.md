@@ -13,7 +13,9 @@ web/
   js/views/    one View class per scene part type (+ custom/)
   js/lenses/   one LensView class per lens id
   js/skins/    Skin classes that swap in their own View subclasses
-  js/ui/       gallery, game page, bot levels, cheatsheet, history
+  js/ui/       home, playground, secrets, game page, rules as films, your games
+  js/kiesel/   the settlers game: rules, rivals, table (no Python needed)
+  js/toys/     small toys about chance, planning and learning
 docs/          this documentation (Sphinx + MyST)
 tests/         pytest: conformance for every game, API, per-game rules
 ```

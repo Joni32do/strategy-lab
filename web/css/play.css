@@ -9,6 +9,7 @@
 body[data-room="tab"] .topbar { position: absolute; inset: 0 0 auto 0; background: none; color: #fff; z-index: 31; }
 body[data-room="tab"] .topbar .home, body[data-room="tab"] .topbar .bar-btn { color: #fff; }
 body[data-room="tab"] .topbar .home { visibility: hidden; }
+@media (min-width: 1100px) { body[data-room="tab"] .topbar .bar-btn { color: var(--text); } }
 body[data-room="tab"]::before { display: none; }
 body[data-room="tab"] #app { position: relative; }
 body[data-room="game"] .tabbar, body[data-room="game"] .topbar { display: none; }

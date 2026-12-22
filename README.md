@@ -82,3 +82,14 @@ uv run pytest -q
 The `doppelkopf/` package (our OpenSpiel Doppelkopf with its own bots and
 web UI) and `rust_cli_implementation/` (a terminal take on the same ideas)
 live alongside the app.
+
+## Fun first: what is where
+
+- **Kiesel**, the settlers game (`web/js/kiesel/`), runs in the browser without Python: `engine.js` (rules, checked move by
+  move against catanatron in `tests/test_kiesel.py`), `brain.js` (value function), `rivals.js` (characters), `table.js` (the
+  show), `hope.js` (which numbers you hope for before a roll).
+- **Rules as short films**: `strategy_lab/learn/guides.py` finds each scene in a bot game. After a rule change run
+  `python -m strategy_lab.learn.guides`.
+- **Playground** (`web/js/toys/`) and **secrets** (`web/js/secrets/list.js`): probability, MDPs and RL to discover while playing.
+- **Shelves** (`strategy_lab/learn/shelves.py`): fun games in front, solved games on their own page. After changing them run
+  `python -m strategy_lab.web.snapshot`, which writes the catalog that opens the app at once.

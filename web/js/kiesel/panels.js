@@ -17,6 +17,7 @@ import {
 } from './art.js';
 import { FEATURES, bestBird, bestPlan, chances, features, openingWorth, bestFirstRoad } from './brain.js';
 import { RIVALS, counter, dealsFor, faceFor, feel, haggleChance } from './rivals.js';
+import { chanceWithin, rollsLeft } from './hope.js';
 import { HEADS, found, discover } from '../secrets/found.js';
 import { openFeedback } from '../ui/feedback.js';
 
@@ -310,6 +311,32 @@ export function dicePanel(table) {
   { title: 'Dice diary' });
 }
 const pips7 = (k) => 6 - Math.abs(7 - k);
+
+/** All 36 rolls with the lucky ones lit, and what waiting is worth.
+ * w is what hopes() found, or {nums: [7], cost} when a 7 would hurt. */
+export function hopePanel(table, w) {
+  const { s } = table;
+  const six = [1, 2, 3, 4, 5, 6];
+  const rolls = rollsLeft(s);
+  const open = rolls.filter((x) => x.left);
+  const hits = open.filter((x) => w.nums.includes(x.sum)).length;
+  const k = w.cost ? s.n : s.n + 1;             // up to your next turn; to build then, your own roll counts too
+  const row = (name, x) => h('div.row', h('span', name), h('b', pct(x)), h('i', h('i', { style: { width: `${100 * x}%` } })));
+  discover('hope');
+  panel(table, h('div.kt-lucky', { class: w.cost ? 'bad' : '' },
+    h('div.kt-36', h('span'), six.map((b) => h('span', { html: die(b, 24) })),
+      six.flatMap((a) => [h('span', { html: die(a, 24) }), ...six.map((b) => {
+        const x = rolls[(a - 1) * 6 + b - 1];
+        return h('i', { class: `${w.nums.includes(x.sum) ? 'hit' : ''} ${x.left ? '' : 'gone'}` }, String(x.sum));
+      })])),
+    h('p.kt-of', h('b', `${hits} of ${open.length}`), w.cost ? ` rolls cost you ${w.cost} cards` : ` rolls ${w.sure ? 'get you' : 'help with'} a ${w.kind}`),
+    row('This roll', chanceWithin(s, w.nums, 1)),
+    row(w.cost ? `If you keep them for ${k} rolls` : `By your next turn, ${k} rolls`, chanceWithin(s, w.nums, k)),
+    h('p.kt-note', s.dice === 'fair' ? 'House rule: these dice come from a bag. Gray rolls are already out.'
+      : w.cost ? 'Hold more than 7 cards on a 7, and half of them are gone. So build before you pass the dice.'
+        : 'Everybody\'s dice pay you, not just your own.')),
+  { title: w.cost ? 'Please, no 7' : 'Your lucky rolls' });
+}
 
 /** Where you stand, and why. */
 export function standingPanel(table) {

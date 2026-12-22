@@ -186,7 +186,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: env(safe
   .head-score .scoreboard:has(> :nth-child(3)) .score-name span { display: none; }
   .head-score .scoreboard:has(> :nth-child(3)) .score { justify-content: space-between; }
   .head-score .scoreboard:has(> :nth-child(4)) .score { padding: 0 6px 0 4px; gap: 3px; }
-  .head-score .scoreboard:has(> :nth-child(4)) .score-val { font-size: 15px; }
+  .head-score .scoreboard:has(> :nth-child(4)) .score-val { font-size: 14px; } .head-score .scoreboard:has(> :nth-child(4)) .score-name strong { font-size: 12px; }
 }
 
 .board-wrap {

@@ -9,7 +9,7 @@ import {
 import { RES_COLOR, hexPoints, magpie, pebble, resInner, tile, town, village } from './art.js';
 
 const U = 100;                                    // one hex radius
-const BOX = { x: -458, y: -478, w: 916, h: 966 };  // the island and its docks
+const BOX = { x: -458, y: -512, w: 916, h: 1026 };  // the island and its docks
 const at = ([x, y]) => [x * U, y * U];
 const move = (x, y) => `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
 const css = (x, y) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
@@ -33,7 +33,7 @@ export class Board {
     this.colors = colors;
     this.el = svg('svg.kb', { viewBox: `${BOX.x} ${BOX.y} ${BOX.w} ${BOX.h}`, role: 'img', 'aria-label': 'The island' });
     this.layers = {};
-    for (const name of ['shore', 'docks', 'tiles', 'glow', 'roads', 'spots', 'houses', 'bird', 'ghost', 'notes']) {
+    for (const name of ['shore', 'docks', 'tiles', 'hope', 'glow', 'roads', 'spots', 'houses', 'bird', 'ghost', 'notes']) {
       this.layers[name] = svg(`g.kb-${name}`);
       this.el.append(this.layers[name]);
     }
@@ -138,6 +138,15 @@ export class Board {
       void el.getBoundingClientRect();
       el.classList.add(t === blocked ? 'stuck' : 'hit');
     });
+  }
+
+  /** The numbers you hope for: a gold ring around each. */
+  hope(tiles = []) {
+    const g = clear(this.layers.hope);
+    for (const t of tiles) {
+      const [x, y] = tileAt(t);
+      g.append(svg('circle.kb-hope', { cx: x, cy: y + 17, r: 41 }));
+    }
   }
 
   /** Where may I build? kind: village, town, road or tile. */

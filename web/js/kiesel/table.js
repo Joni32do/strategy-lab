@@ -24,9 +24,10 @@ import {
 } from './art.js';
 import { Board, edgeAt, nodeAt, tileAt } from './board.js';
 import {
-  cardsPanel, dicePanel, menuPanel, pickPanel, rivalPanel, standingPanel, tilePanel, tradePanel,
+  cardsPanel, dicePanel, hopePanel, menuPanel, pickPanel, rivalPanel, standingPanel, tilePanel, tradePanel,
 } from './panels.js';
 import { finale } from './finale.js';
+import { hopes, luckyTiles } from './hope.js';
 import { discover } from '../secrets/found.js';
 import { lumiMind } from './lumi.js';
 
@@ -114,7 +115,7 @@ export class Table {
     root.append(this.top, this.sea, this.deck, this.layer, this.air);
     this.sea.addEventListener('pointerup', (e) => this.tapSea(e));
     this.board.draw(this.s, { fresh: false });
-    this.drawTop(); this.drawHand(); this.drawTray(); this.drawOdds();
+    this.drawTop(); this.drawHand(); this.drawTray(); this.drawOdds(); this.drawHope();
   }
 
   start() { return this.run(); }
@@ -178,6 +179,7 @@ export class Table {
     const p = s.turn;
     const was = s.round > 0 ? chances(s, YOU) : null;
     const ev = [];
+    this.hoped = a.t === 'roll' && s.round > 0 ? hopes(s, YOU) : null;
     this.hands = s.hand.map((x) => x.slice()); this.pebs = s.peb.slice();
     apply(s, a, ev);
     track(game.belief, before, s, a);
@@ -187,7 +189,7 @@ export class Table {
     this.hands = s.hand.map((x) => x.slice()); this.pebs = s.peb.slice();
     this.drawTop(); this.drawHand();
     if (was) this.remember(was, a, ev, p);
-    this.drawOdds();
+    this.drawOdds(); this.drawHope();
     if (a.t === 'end') { for (const m of this.minds) if (m) { cool(m); m.closed = false; } }
     this.save();
   }
@@ -294,7 +296,7 @@ export class Table {
     if (s.phase !== this.lastPhase && (s.phase === 'roll' || s.phase === 'village0')) { play('turn'); knock(); }
     this.lastPhase = s.phase;
     if (open) this.setMode({ kind: open });
-    else { this.setMode(null); if (s.phase === 'roll') this.game.fact = null; }
+    else this.setMode(null);
   }
 
   spotsFor(kind) {
@@ -526,12 +528,12 @@ export class Table {
     const text = {
       village0: s.step < s.n ? 'Pick a corner for your first village. Red numbers pay most.' : 'Second village. It pays its cards right away.',
       road0: 'Now a road. Toward the next good corner?',
-      roll: 'Your turn. Hold the button to shake.',
       drop: `Too many cards! The magpie wants ${s.owe[YOU]}. Tap what you can spare.`,
       bird: s.phase === 'bird' && m?.pick >= 0 ? this.birdLine(m) : 'Where should the magpie land?',
       trail: s.free > 1 ? 'Two free roads. Place the first.' : 'One more free road.',
     }[s.phase];
     if (text) { this.setLine(text); return; }
+    if (s.phase === 'roll') { this.hopeLine(); return; }
     if (m?.kind === 'card') this.setLine('A mystery card. Scarecrows, gifts, or a secret point.');
     else if (m) this.setLine(m.pick >= 0 ? 'Tap again to build.' : 'Tap a glowing spot.');
     else {
@@ -539,6 +541,34 @@ export class Table {
       const words = { town: 'build a town', village: 'build a village', card: 'buy a card', road: 'build a road' };
       this.setLine(can.length ? `You can ${words[can[0]]}${can[1] ? ` or ${words[can[1]]}` : ''}.` : 'Trade for what is missing, or pass the dice.');
     }
+  }
+
+  /* Before your roll: which numbers would be great now? Tap it for the odds. */
+  hopeLine() {
+    const { s } = this;
+    const cards = total(s.hand[YOU]);
+    const w = hopes(s, YOU);
+    const num = (n) => h('i', { class: n === 7 ? 'bad' : n === 6 || n === 8 ? 'hot' : '' }, String(n));
+    if (cards > LIMIT) {
+      this.setLine('');
+      this.line.append(h('button.kt-hope.bad', { onclick: () => { play('tap'); hopePanel(this, { nums: [7], cost: cards >> 1 }); } }, `${cards} cards! Anything but a `, num(7)));
+      return;
+    }
+    if (!w) { this.setLine('Your turn. Good luck!'); return; }
+    if (w.ready) { this.setLine(`Your turn. You can already build a ${w.kind}!`); return; }
+    const some = w.nums.slice(0, 4);
+    this.setLine('');
+    this.line.append(h('button.kt-hope', { onclick: () => { play('tap'); hopePanel(this, w); } },
+      ...some.flatMap((n, i) => [i ? (i === w.nums.length - 1 ? ' or ' : ' ') : '', num(n)]), w.nums.length > 4 ? ' and more' : '',
+      w.sure ? ` gets you a ${w.kind}!` : ` would help with a ${w.kind}`));
+  }
+
+  /* Gold rings around the numbers you hope for, whoever rolls. */
+  drawHope() {
+    const { s } = this;
+    const calm = s.round > 0 && s.phase !== 'over' && !(s.turn === YOU && s.phase !== 'roll');
+    const w = calm ? hopes(s, YOU) : null;
+    this.board.hope(w && (w.sure || s.turn === YOU) ? luckyTiles(s, YOU, w.nums) : []);
   }
 
   birdLine(m) {
@@ -577,7 +607,7 @@ export class Table {
     }
     if (m?.kind === 'card') return [cancel, h('button.kt-btn.go.wide', { onclick: () => this.confirmPick() }, 'Buy the card')];
     if (s.phase === 'roll') {
-      const b = h('button.kt-btn.go.wide.roll', h('span', { html: die(5, 30) + die(3, 30) }), 'Roll');
+      const b = h('button.kt-btn.go.wide.roll', h('span', { html: die(5, 30) + die(3, 30) }), h('b', 'Roll', local.get('lab.kiesel.shook', false) ? null : h('small', 'Hold to shake')));
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.shake(); });
       b.addEventListener('pointerup', () => this.letGo());
       b.addEventListener('pointercancel', () => this.letGo());
@@ -596,6 +626,7 @@ export class Table {
   shake() {
     if (this.shaking || this.busy || this.running) return;
     this.shaking = Date.now();
+    this.root.classList.add('hoping');
     this.dice?.remove();
     this.dice = h('div.kt-dice.shaking', h('span.a', { html: die(6, 62) }), h('span.b', { html: die(1, 62) }));
     this.sea.append(this.dice);
@@ -611,6 +642,7 @@ export class Table {
   async letGo() {
     if (!this.shaking) return;
     const held = Date.now() - this.shaking;
+    if (held > 700) local.set('lab.kiesel.shook', true);
     if (held < 260) await sleep(260 - held);
     clearTimeout(this._rattle);
     this.shaking = 0;
@@ -714,7 +746,7 @@ export class Table {
         if (each[p] >= 3) { this.flash(p, 'glad'); this.talk(p, 'big', { always: each[p] > 3 }); } else if (each[p] === 2) this.talk(p, 'gain');
         else if (each[p]) this.flash(p, 'happy', 900);
       }
-      if (each[YOU] >= 3) this.shout(`${each[YOU]} cards!`, 'good');
+      if (each[YOU] >= 3 && !this.lucky) this.shout(`${each[YOU]} cards!`, 'good');
       if (by === YOU && !each[YOU] && s.pebbles && s.peb[YOU] === PEBBLES) this.shout('3 pebbles: pick any card!', 'good');
     }
   }
@@ -776,7 +808,16 @@ export class Table {
 
   sparkle(at) { confetti(26, at); }
 
-  async on_dice(x) { await this.rollShow(x.d, x.p); }
+  async on_dice(x) {
+    await this.rollShow(x.d, x.p);
+    const w = this.hoped;
+    this.root.classList.remove('hoping');
+    this.board.hope();
+    this.lucky = Boolean(w?.sure && w.nums.includes(x.roll));
+    if (this.dead || !w?.sure) return;
+    if (this.lucky) { this.shout(`Yes! Enough for a ${w.kind}!`, 'good'); play('star'); knock([14, 30, 26]); }
+    else if (x.p === YOU && x.roll !== 7 && w.nums.some((n) => Math.abs(n - x.roll) === 1) && Math.random() < 0.5) this.shout('So close!', 'soft');
+  }
 
   async on_seven(x) {
     this.game.tally.sevens += 1;
