@@ -4,7 +4,7 @@ name: Pages
 
 on:
   push:
-    branches: [main, pwa-pages]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
