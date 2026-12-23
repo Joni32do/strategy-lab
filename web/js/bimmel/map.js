@@ -2,13 +2,14 @@
  * them. Our own network: which cities are joined, how long and in which
  * color is made up so that a game on a phone takes about ten minutes.
  *
- * Places: longitude, latitude, and on which side the name stands. */
+ * Places: longitude, latitude, and on which side the name stands (a wind
+ * direction). */
 
 const PLACES = [
   ['Kiel', 10.13, 54.33, 'n'], ['Rostock', 12.13, 54.08, 'n'], ['Hamburg', 9.99, 53.56, 'w'], ['Emden', 7.2, 53.37, 'n'],
-  ['Bremen', 8.8, 53.05, 'n'], ['Berlin', 13.4, 52.52, 'e'], ['Hannover', 9.73, 52.35, 'n'], ['Magdeburg', 11.63, 52.1, 's'],
-  ['Münster', 7.62, 52.02, 'n'], ['Essen', 6.95, 51.42, 'w'], ['Kassel', 9.5, 51.3, 'w'], ['Leipzig', 12.37, 51.36, 'n'],
-  ['Köln', 6.95, 50.72, 'w'], ['Erfurt', 11.03, 50.98, 'n'], ['Dresden', 13.74, 51.05, 's'], ['Frankfurt', 8.6, 50.1, 'n'],
+  ['Bremen', 8.8, 53.05, 'n'], ['Berlin', 13.4, 52.52, 'ne'], ['Hannover', 9.73, 52.35, 'n'], ['Magdeburg', 11.63, 52.1, 's'],
+  ['Münster', 7.62, 52.02, 'n'], ['Essen', 6.95, 51.42, 'nw'], ['Kassel', 9.5, 51.3, 'w'], ['Leipzig', 12.37, 51.36, 'n'],
+  ['Köln', 6.95, 50.72, 'sw'], ['Erfurt', 11.03, 50.98, 'n'], ['Dresden', 13.74, 51.05, 's'], ['Frankfurt', 8.6, 50.1, 'n'],
   ['Mannheim', 8.4, 49.4, 'w'], ['Nürnberg', 11.08, 49.45, 'e'], ['Stuttgart', 9.2, 48.72, 'e'], ['Regensburg', 12.3, 48.95, 'e'],
   ['Freiburg', 7.85, 48.0, 'w'], ['München', 11.58, 48.02, 's'], ['Konstanz', 9.35, 47.6, 's'],
 ];

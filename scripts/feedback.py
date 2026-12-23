@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+TABLES = ("kiesel", "kritzel", "bimmel", "stapel")   # our own tables, web/js/<name>/
 REPLAY = re.compile(r"```json\s*(\{.*?\})\s*```", re.S)
 
 
@@ -54,11 +55,12 @@ def find_replay(texts: list[str]) -> dict | None:
 
 
 def replay(data: dict) -> None:
-    if data.get("game") == "kiesel":     # lives in the browser (web/js/kiesel)
-        s = data["s"]
-        print(f"Kiesel, round {s['round']}, phase {s['phase']}, seat {s['turn']} to move. To sit down at this table, "
-              "open the app, run this in the browser's console and then open #/kiesel?go=on:\n")
-        print(f"localStorage.setItem('lab.kiesel.game', {json.dumps(json.dumps(data))})")
+    if data.get("game") in TABLES:       # they live in the browser (docs/tables.md)
+        name, s = data["game"], data["s"]
+        when = f"round {s['round']}" if "round" in s else f"turn {s['turns'] if isinstance(s.get('turns'), int) else max(s['turns'])}"
+        print(f"{name.capitalize()}, {when}, phase {s['phase']}, seat {s['turn']} to move. To sit down at this table, "
+              f"open the app, run this in the browser's console and then open #/{name}?go=on:\n")
+        print(f"localStorage.setItem('lab.{name}.game', {json.dumps(json.dumps(data))})")
         return
     from strategy_lab.core import Seat, Session
     from strategy_lab.core import registry

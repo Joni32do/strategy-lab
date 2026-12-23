@@ -269,7 +269,7 @@ i.exp { position: absolute; left: 1px; right: 1px; height: 0; border-top: 2.5px 
 .kt-switch { width: 50px; height: 30px; border-radius: 15px; background: #c6ccd4; position: relative; transition: background .2s; } .kt-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); } .kt-switch.on { background: var(--yes); } .kt-switch.on::after { transform: translateX(20px); }
 
 /* ------------------------------------------------------------------ the end */
-.kt-end { position: absolute; inset: 0; z-index: 24; background: rgba(9, 42, 56, .55); overflow: auto; animation: k-fade .3s; padding: calc(var(--top) + 14px) 14px calc(var(--bottom) + 14px); display: grid; align-items: end; }
+.kt-end { position: absolute; inset: 0; z-index: 24; background: rgba(9, 42, 56, .55); overflow: auto; animation: k-fade .3s; padding: calc(var(--top) + 58px) 14px calc(var(--bottom) + 14px); display: grid; align-items: end; }
 .kt-endbox { background: var(--paper); border-radius: 28px; padding: 18px 16px 16px; display: grid; gap: 14px; width: 100%; max-width: 440px; margin: 0 auto; animation: up .45s cubic-bezier(.2, 1.2, .4, 1); } @keyframes up { from { transform: translateY(70%); } }
 .kt-podium { display: grid; justify-items: center; gap: 2px; margin-top: -58px; } .kt-podium .big { filter: drop-shadow(0 6px 0 rgba(9, 50, 66, .25)); animation: bob .7s infinite alternate ease-in-out; } .kt-podium h2 { font: 800 26px/1.15 var(--font-display); text-align: center; }
 .kt-ranks { display: flex; justify-content: center; gap: 8px; } .kt-ranks div { flex: 1; max-width: 96px; display: grid; justify-items: center; background: var(--paper-2); border-radius: 16px; padding: 6px 4px; } .kt-ranks .you { background: #dbe6fb; } .kt-ranks b { font: 800 22px/1.1 var(--font-display); } .kt-ranks small { font-size: 11.5px; color: var(--ink-2); }
@@ -277,7 +277,7 @@ i.exp { position: absolute; left: 1px; right: 1px; height: 0; border-top: 2.5px 
 .kt-tip { position: absolute; top: -8px; transform: translateX(-30%); background: #fff; border-radius: 12px; box-shadow: 0 5px 16px rgba(6, 40, 54, .28); padding: 7px 11px; font-size: 12.5px; pointer-events: none; display: grid; gap: 2px; white-space: nowrap; } .kt-tip[hidden] { display: none; } .kt-tip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
 .kt-story ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 5px; font-size: 14px; } .kt-story li b { display: inline-block; min-width: 50px; font-variant-numeric: tabular-nums; } .up { color: var(--yes); } .down { color: var(--no); }
 .kt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .kt-two div { background: var(--paper-2); border-radius: 16px; padding: 9px; text-align: center; } .kt-two b { font: 800 22px var(--font-display); display: block; } .kt-two small { font-size: 12px; color: var(--ink-2); }
-.kt-endbtns { display: flex; flex-wrap: wrap; gap: 8px; } .kt-endbtns .wide { flex: 1 0 100%; }
+.kt-endbtns { display: flex; flex-wrap: wrap; gap: 8px; position: sticky; bottom: calc(-14px - var(--bottom)); z-index: 2; background: var(--paper); padding: 8px 0 6px; margin: -6px 0 -8px; } .kt-endbtns .wide { flex: 1 0 100%; }
 
 /* ----------------------------------------------------------------- the door */
 .kt-door { position: fixed; inset: 0; display: flex; flex-direction: column; background: radial-gradient(70% 40% at 50% 34%, #7fdbe0 0%, rgba(127, 219, 224, 0) 100%), linear-gradient(#36b3c3, #1c8aa3); }
@@ -318,5 +318,13 @@ i.exp { position: absolute; left: 1px; right: 1px; height: 0; border-top: 2.5px 
 @media (min-width: 900px) and (min-height: 500px) {
   .kt { display: grid; grid-template-columns: 1fr 440px; grid-template-rows: auto 1fr; } .kt-top { grid-column: 1 / -1; } .kt-deck { align-self: end; border-radius: 24px; margin: 0 20px 20px 0; } .kt-panel { left: auto; right: 20px; width: 440px; border-radius: 26px 26px 0 0; }
 }
+/* A phone on its side: too low for any table. 540px: no upright phone is that wide, not even with its keyboard open. */
+.turn-me { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 540px) and (pointer: coarse) {
+  body.kiesel-on .turn-me { --font-display: "Bricolage", "Inter", system-ui, sans-serif; position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 6px; background: #17495c; color: #fff; text-align: center; }
+  .turn-me b { font: 800 24px/1.2 var(--font-display); margin-top: 22px; } .turn-me small { font-size: 15px; opacity: .85; }
+  .turn-me .phone { width: 84px; height: 150px; border-radius: 18px; border: 6px solid #fff; background: #fbf6e0; display: grid; place-items: center; animation: turn-me 3.2s ease-in-out infinite; }
+}
+@keyframes turn-me { 0%, 18% { transform: rotate(-90deg); } 46%, 82% { transform: none; } 100% { transform: rotate(-90deg); } }
 html[data-motion="off"] .kt *, html[data-motion="off"] .guide * { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
-@media (prefers-reduced-motion: reduce) { .kt-piece.can .pic, .kb-spot, .kb-ghost, .kface .blink, .kt.quake { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .turn-me .phone, .kt-piece.can .pic, .kb-spot, .kb-ghost, .kface .blink, .kt.quake { animation: none; } }

@@ -6,8 +6,9 @@ export const GROUPS = [
   ['luck', 'Luck', 'What dice can and cannot do'],
   ['people', 'People', 'Trust, prices and revenge'],
   ['foresight', 'Foresight', 'Looking ahead without a crystal ball'],
+  ['tactics', 'Tactics', 'What good players do without a word'],
   ['machines', 'Machines that learn', 'How a program gets good at something'],
-  ['heads', 'Inside their heads', 'Beat an islander to look inside'],
+  ['heads', 'Inside their heads', 'Beat an islander on Kiesel to look inside'],
 ];
 
 export const LIST = [
@@ -53,6 +54,30 @@ export const LIST = [
   { id: 'foxes', group: 'foresight', icon: 'paw', title: 'The fox that plans backward', riddle: 'Bring 90 of 100 foxes home.',
     text: 'You painted an arrow on every field: one answer for every situation. To find the best arrows, start at the den and work backward. Each field asks its neighbors how good they are.', word: 'Value iteration', toy: 'foxes' },
 
+  /* tactics: found at the tables of Kritzel, Bimmel and Stapel */
+  { id: 'kz-rare', group: 'tactics', icon: 'coin', title: 'Rare letters are honest', riddle: 'In Kritzel, look into the bag.',
+    text: 'The price of a letter was not made up. We counted the letters in thousands of everyday words: the less often one turns up, the more it pays. Rare things say more, and that is why Q alone nearly gives a word away.', word: 'Information content' },
+  { id: 'kz-keep', group: 'tactics', icon: 'layers', title: 'What stays in your hand', riddle: 'In Kritzel, follow a tip to the very end, or swap letters.',
+    text: 'A move pays twice: points now, and good letters for the next word. Take the highest sum of both, not the most points. This one line, reward now plus value of what is left, is the heart of nearly every program that plays games.', word: 'Bellman equation' },
+  { id: 'kz-seven', group: 'tactics', icon: 'sparkle', title: 'All seven at once', riddle: 'In Kritzel, empty your whole hand in one move.',
+    text: 'Seven letters can stand in 5,040 orders. A few of them are often words, if the letters are friendly: E, N, R, S and T with two vowels. Good players keep friendly letters and wait. It looks like luck, but they made it likely.', word: 'Permutations' },
+  { id: 'kz-best', group: 'tactics', icon: 'target', title: 'Nothing better on the board', riddle: 'In Kritzel, find the one word that pays most.',
+    text: 'There are often a hundred moves to choose from, and you found the top one. The computer tries every single one of them. You did not: you saw a good spot first and looked for a word that fits. That shortcut is what thinking is good for.', word: 'Search and pruning' },
+  { id: 'bi-long', group: 'tactics', icon: 'chart', title: 'Five is more than five times one', riddle: 'In Bimmel, build a line of five wagons.',
+    text: 'One wagon pays 1 point, five in a row pay 10. Twice the effort, more than twice the reward: where a game pays like this, collect in peace and strike once. In our tests, whoever ignored this lost two games out of three.', word: 'Increasing returns' },
+  { id: 'bi-net', group: 'tactics', icon: 'road', title: 'One net for all tickets', riddle: 'In Bimmel, join all your cities with as few wagons as possible.',
+    text: 'Look at all cities at once and let the tickets share their track. The best net can even run through a city nobody asked for. For a few cities a computer finds it at once. For a hundred, nobody knows a fast way.', word: 'Steiner tree' },
+  { id: 'bi-greed', group: 'tactics', icon: 'scale', title: 'Every ticket is a bet', riddle: 'In Bimmel, ask for new tickets.',
+    text: 'Finish it and you win its points. Fail and you lose just as many, and the wagons are gone, too. So a ticket only pays if you finish it more often than not. Count your wagons before you say yes.', word: 'Break-even probability' },
+  { id: 'st-lean', group: 'tactics', icon: 'scissors', title: 'Less is more', riddle: 'In Stapel, win with three pennies or fewer.',
+    text: 'You draw five cards, however many you own. Throw a penny out and every hand gets a little richer, and the good cards come back sooner. Removing the worst raises the average just like adding something good.', word: 'Weighted average' },
+  { id: 'st-chain', group: 'tactics', icon: 'fast', title: 'The turn that does not end', riddle: 'In Stapel, play five helpers in one turn.',
+    text: 'A helper that lets you play another one costs you nothing, so you can own as many as you like. The others get in each other\'s way after the second. Before you buy, ask what the card does when you hold two of them.', word: 'Engine building' },
+  { id: 'st-turn', group: 'tactics', icon: 'flag', title: 'You ring the bell', riddle: 'In Stapel, take the last castle and win.',
+    text: 'You decided when the game was over, and you did it while you were ahead. The leader wants a short game, everybody else a long one. So count before you take the last piece: whose end is it?', word: 'Tempo' },
+  { id: 'st-ball', group: 'tactics', icon: 'eye', title: 'A thousand futures', riddle: 'In Stapel, look into the crystal ball.',
+    text: 'The ball buys a card for you, plays the game to its end with fresh luck, and looks who won. Then again, thousands of times. Ten futures are gossip, a thousand are knowledge. It needs no theory, only the rules and patience.', word: 'Monte Carlo simulation' },
+
   /* machines */
   { id: 'pet', group: 'machines', icon: 'paw', title: 'Treats write programs', riddle: 'Teach the puppy a trick.',
     text: 'You never told the puppy what to do. You only said "good" at the right moment, and it did the rest. Machines learn games in just this way, with points for treats.', word: 'Reinforcement learning', toy: 'pet' },
@@ -66,16 +91,16 @@ export const LIST = [
     text: 'Nobody can remember everything, not even a machine. Keep exactly what decides the future and it learns faster and loses nothing. Forget one thing too many, and two very different moments look the same to it.', word: 'State space, Markov property', toy: 'foxes' },
 
   /* heads */
-  { id: 'head-hilde', group: 'heads', icon: 'heart', title: 'Good enough is fine', riddle: 'Beat Hilde.',
+  { id: 'head-hilde', group: 'heads', icon: 'heart', title: 'Good enough is fine', riddle: 'Beat Hilde on Kiesel.',
     text: 'Hilde takes the first idea that looks good and does not search for the best one. It costs her a few games and saves her a lot of worry. People do this all day long.', word: 'Satisficing' },
-  { id: 'head-pip', group: 'heads', icon: 'dice', title: 'It must come now!', riddle: 'Beat Pip.',
+  { id: 'head-pip', group: 'heads', icon: 'dice', title: 'It must come now!', riddle: 'Beat Pip on Kiesel.',
     text: 'Pip really builds on numbers that have stayed away, because they are "due". They are not. He would play better if he forgot every roll at once.', word: 'Gambler\'s fallacy', toy: 'duel' },
-  { id: 'head-brack', group: 'heads', icon: 'anchor', title: 'Nothing is worthless in a harbor', riddle: 'Beat Captain Brack.',
+  { id: 'head-brack', group: 'heads', icon: 'anchor', title: 'Nothing is worthless in a harbor', riddle: 'Beat Captain Brack on Kiesel.',
     text: 'Brack builds at the docks, so ten sheep are never a problem for him. And he asks for more the closer you are to winning: your hurry is part of the price.', word: 'Bargaining power' },
-  { id: 'head-rocco', group: 'heads', icon: 'flame', title: 'He keeps a list', riddle: 'Beat Rocco.',
+  { id: 'head-rocco', group: 'heads', icon: 'flame', title: 'He keeps a list', riddle: 'Beat Rocco on Kiesel.',
     text: 'Rob Rocco and the magpie visits you next, even where another tile would hurt you more. That costs him points. But everybody knows it, and that keeps thieves away.', word: 'Costly punishment' },
-  { id: 'head-vera', group: 'heads', icon: 'brain', title: 'Two dozen numbers', riddle: 'Beat Vera.',
+  { id: 'head-vera', group: 'heads', icon: 'brain', title: 'Two dozen numbers', riddle: 'Beat Vera on Kiesel.',
     text: 'Vera sees the island as 24 numbers per player: cards per roll, free corners, roads and so on. She multiplies each by how much it matters and adds them up. Nobody told her what matters. She found out by playing thousands of games against herself.', word: 'Value function', toy: 'lumi' },
-  { id: 'head-lumi', group: 'heads', icon: 'lightbulb', title: 'She plays what you taught her', riddle: 'Beat Lumi.',
+  { id: 'head-lumi', group: 'heads', icon: 'lightbulb', title: 'She plays what you taught her', riddle: 'Beat Lumi on Kiesel.',
     text: 'Lumi starts out caring only about points. After each lesson she cares about more: good corners, a mix of cards, blocked land. You can read her mind in the playground.', word: 'Learned weights', toy: 'lumi' },
 ];

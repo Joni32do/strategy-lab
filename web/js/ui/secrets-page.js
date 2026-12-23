@@ -38,7 +38,7 @@ export class SecretsPage {
 
   show(x) {
     modal(h('div.sec-open', h('span.sec-pic', icon(x.icon)), h('h2', x.title), h('p', x.text),
-      h('p.sec-word', 'In books it is called ', h('b', x.word.toLowerCase().includes('markov') || x.word.includes('\'') ? x.word : x.word.toLowerCase()), '.'),
+      h('p.sec-word', 'In books it is called ', h('b', /markov|bellman|steiner|monte carlo|'/i.test(x.word) ? x.word : x.word.toLowerCase()), '.'),
       h('div.sec-btns', x.toy ? h('a.toy-go', { href: `#/toy/${x.toy}`, onclick: () => { closeModal(); play('pop'); } }, `Try it: ${TOYS[x.toy].title}`) : null,
         h('button.toy-link', { onclick: () => closeModal() }, 'Close'))));
   }

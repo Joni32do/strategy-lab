@@ -101,6 +101,7 @@ function settingsMenu(anchor, handlers) {
     h('div.menu-sep'),
     h('button.menu-item', { onclick: () => { closePop(); handlers.cheatsheet(); } }, icon('cheatsheet'), h('strong', 'Concept cards')),
     h('a.menu-item', { href: '#/history', onclick: () => closePop() }, icon('history'), h('strong', 'Your games')),
+    h('button.menu-item', { onclick: () => { closePop(); handlers.credits(); } }, icon('heart'), h('strong', 'Thank you')),
     h('button.menu-item.danger', { onclick: async () => {
       closePop();
       if (await confirmBox('Forget your profile, history, stars and concept cards?', 'Reset everything')) handlers.reset();

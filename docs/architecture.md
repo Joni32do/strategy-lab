@@ -15,6 +15,8 @@ web/
   js/skins/    Skin classes that swap in their own View subclasses
   js/ui/       home, playground, secrets, game page, rules as films, your games
   js/kiesel/   the settlers game: rules, rivals, table (no Python needed)
+  js/kritzel/, js/bimmel/, js/stapel/   three more of our own tables
+  js/table/    what all our tables share (see tables.md)
   js/toys/     small toys about chance, planning and learning
 docs/          this documentation (Sphinx + MyST)
 tests/         pytest: conformance for every game, API, per-game rules

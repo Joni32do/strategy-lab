@@ -88,8 +88,20 @@ live alongside the app.
 - **Kiesel**, the settlers game (`web/js/kiesel/`), runs in the browser without Python: `engine.js` (rules, checked move by
   move against catanatron in `tests/test_kiesel.py`), `brain.js` (value function), `rivals.js` (characters), `table.js` (the
   show), `hope.js` (which numbers you hope for before a roll).
+- **Kritzel, Bimmel, Stapel** (`web/js/kritzel/`, `bimmel/`, `stapel/`): our own take on Scrabble, Ticket to Ride and
+  Dominion, with puzzles and an optimum you discover by betting first. How they are built and every measured number:
+  `docs/tables.md`. What all tables share is in `web/js/table/`.
 - **Rules as short films**: `strategy_lab/learn/guides.py` finds each scene in a bot game. After a rule change run
   `python -m strategy_lab.learn.guides`.
 - **Playground** (`web/js/toys/`) and **secrets** (`web/js/secrets/list.js`): probability, MDPs and RL to discover while playing.
 - **Shelves** (`strategy_lab/learn/shelves.py`): fun games in front, solved games on their own page. After changing them run
   `python -m strategy_lab.web.snapshot`, which writes the catalog that opens the app at once.
+
+## Credits
+
+The ideas behind our tables come from Catan (Klaus Teuber), Scrabble (Alfred Butts), Ticket to Ride (Alan R. Moon) and
+Dominion (Donald X. Vaccarino). Names, cards, drawings and texts are our own, and none of these games is affiliated with us.
+
+Kritzel's dictionaries: [german-wordlist](https://github.com/enz/german-wordlist) (CC0), ENABLE (public domain). How common a
+word is was counted in the sentences of [Tatoeba](https://tatoeba.org) ([CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)).
+Icons: [Lucide](https://lucide.dev). Fonts and KaTeX: see the licenses in `web/vendor/`.

@@ -292,7 +292,8 @@ export class WordTable extends Stage {
   }
 
   key(e) {
-    if (!this.mine || this.swap || this._close || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.guide')) return;
+    if (!this.mine || this.swap || this._close || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.guide, .sheet-layer.open, .drawer-layer.open, .modal-layer.open')) return;
+    if (e.target.closest?.('input, select, textarea')) return;      // a note to us is not a word on the board
     const letter = e.key.length === 1 ? ABC.indexOf(e.key.toUpperCase()) : -1;
     if (letter > 0) {
       const x = this.tray.find((t) => t.cell < 0 && t.t === letter) || this.tray.find((t) => t.cell < 0 && t.t === BLANK);

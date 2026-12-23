@@ -11,8 +11,8 @@ export const LAST = 64;
 export class Words {
   constructor(buffer) { this.e = new Uint32Array(buffer); }
 
-  /** How common a word is: 3 everyday, 2 known, 1 in the dictionary, 0 no word. */
-  level(word) {
+  /** The last edge of a word, 0 if it is none. */
+  find(word) {
     const { e } = this;
     let node = 1; let end = 0;
     for (let i = 0; i < word.length; i++) {
@@ -21,8 +21,12 @@ export class Words {
       while ((e[k] & 31) !== word[i]) { if (e[k] & LAST) return 0; k += 1; }
       end = e[k]; node = end >>> 9;
     }
-    return end & ENDS ? (end >>> 7) & 3 : 0;
+    return end & ENDS ? end : 0;
   }
+  /** How common a word is: 3 everyday, 2 known, 1 in the dictionary, 0 no word. */
+  level(word) { const e = this.find(word); return e ? (e >>> 7) & 3 || 1 : 0; }
+  /** Swear words count when you lay them, but no computer does (scripts/quiet_words.txt). */
+  quiet(word) { const e = this.find(word); return Boolean(e) && !((e >>> 7) & 3); }
 }
 
 const loaded = {};

@@ -17,6 +17,7 @@ adding-a-game
 scenes
 lenses
 frontend
+tables
 learning-path
 http-api
 ```

@@ -17,8 +17,12 @@ import { ToyPage } from './toys/page.js';
 import { GamePage } from './ui/game-page.js';
 import { HistoryPage } from './ui/history-page.js';
 import { KieselPage } from './kiesel/page.js';
+import { face } from './kiesel/art.js';
 import { KritzelPage } from './kritzel/page.js';
+import { BimmelPage } from './bimmel/page.js';
+import { StapelPage } from './stapel/page.js';
 import { openCheatsheet } from './ui/cheatsheet.js';
+import { openCredits } from './ui/credits.js';
 import { initCelebrate } from './ui/celebrate.js';
 
 async function boot() {
@@ -29,8 +33,11 @@ async function boot() {
     try { await store.ready(); } catch (e) { root.replaceChildren(noBackend(e)); return; }
   }
   useSkin();
+  // Our tables are taller than wide: a phone on its side gets a friendly hint (css/kiesel.css, .turn-me).
+  document.body.append(h('div.turn-me', { role: 'status' }, h('div.phone', { html: face('squirrel', 'glad', 66) }), h('b', 'Turn me upright!'), h('small', 'This table is taller than it is wide.')));
   const outlet = initShell(root, {
     cheatsheet: () => openCheatsheet(),
+    credits: () => openCredits(),
     reset: async () => {
       await api.resetProfile();
       for (const k of Object.keys(localStorage)) if (k.startsWith('lab.')) local.remove(k);
@@ -46,13 +53,15 @@ async function boot() {
   route('/history', HistoryPage);
   route('/kiesel', KieselPage, 'game');
   route('/kritzel', KritzelPage, 'game');
+  route('/bimmel', BimmelPage, 'game');
+  route('/stapel', StapelPage, 'game');
   route('/toy/:id', ToyPage, 'game');
   route('/game/:id', GamePage, 'game');
   store.on('profile', useSkin);
   await startRouter(outlet);
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'c') openCheatsheet();
+    if (e.key === 'c' && !document.body.classList.contains('kiesel-on')) openCheatsheet();      // at our tables C is a letter
   });
   // Wake the backend: at once with a server, in a quiet moment on a phone.
   if (BACKEND === 'pyodide') setTimeout(() => { if (document.body.dataset.room === 'tab') store.ready().catch(() => null); }, 2500);

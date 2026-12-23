@@ -1,7 +1,7 @@
 /* The home screen: games, fun first.
  *
- * Kiesel on top with its island, then the shelves (strategy_lab/learn/
- * shelves.py). Everything here is drawn from the catalog photo, so it is
+ * Kiesel on top with its island, then our other tables with the same
+ * neighbors (ours.js), then the shelves (strategy_lab/learn/shelves.py). Everything here is drawn from the catalog photo, so it is
  * there the moment the app opens. */
 
 import { h, local } from '../dom.js';
@@ -11,6 +11,7 @@ import { go } from '../router.js';
 import { play } from '../fx/sound.js';
 import { knock } from '../fx/haptics.js';
 import { cover } from './covers.js';
+import { posters } from './ours.js';
 import { Board } from '../kiesel/board.js';
 import { newGame, points } from '../kiesel/engine.js';
 import { savedGame } from '../kiesel/table.js';
@@ -34,6 +35,7 @@ export class HomePage {
     const shelves = (store.catalog.shelves || []).filter((s) => s.room === 'play');
     const recent = local.get('lab.recent', []).map((id) => store.gameMeta(id)).filter((g) => g && g.room === 'play').slice(0, 3);
     this.el.replaceChildren(h('div.page.front', hero(),
+      h('section.shelf', h('h2', 'More from the island'), posters()),
       recent.length ? shelf('Again?', recent) : null,
       shelves.map((s) => shelf(s.title, store.shelf(s.id))),
       h('div.home-more',

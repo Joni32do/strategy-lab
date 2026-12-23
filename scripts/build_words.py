@@ -19,7 +19,8 @@ child"). One edge:
     bits 0-4   letter, A = 1 ... Z = 26, Ä = 27, Ö = 28, Ü = 29
     bit  5     a word ends here
     bit  6     last edge of its node
-    bits 7-8   how common the word is: 1 in the dictionary, 2 known, 3 everyday
+    bits 7-8   how common the word is: 1 in the dictionary, 2 known, 3 everyday;
+               0 a valid word that no computer lays (scripts/quiet_words.txt)
     bits 9-31  index of the child node
 """
 
@@ -36,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache" / "words"
 OUT = ROOT / "web" / "assets"
+QUIET = ROOT / "scripts" / "quiet_words.txt"
 LONGEST = 11            # the board is 11 wide
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
 CODE = {c: i + 1 for i, c in enumerate(ALPHABET)}
@@ -64,15 +66,23 @@ def plain(word: str) -> str:
     return word.strip().upper().replace("ß", "SS").replace("ẞ", "SS")
 
 
+def quiet(lang: str) -> re.Pattern:
+    """Swear words and slurs: valid, but nobody wants to see a computer lay them."""
+    part = re.split(r"^\[(\w+)\]$", QUIET.read_text(encoding="utf-8"), flags=re.M)
+    lines = dict(zip(part[1::2], part[2::2]))[lang].split()
+    return re.compile("|".join(f"(?:{x})" for x in lines))
+
+
 def load(lang: str) -> dict[str, int]:
-    """Every playable word with its level 1 to 3."""
+    """Every playable word with its level: 1 to 3, or 0 for the quiet ones."""
     words_url, text_url = SOURCES[lang]
     lines = fetch(words_url, f"{lang}-words.txt").decode("utf-8").splitlines()
     words = {w for w in map(plain, lines) if 2 <= len(w) <= LONGEST and all(c in CODE for c in w)}
     text = bz2.decompress(fetch(text_url, f"{lang}-text.tsv.bz2")).decode("utf-8")
     # The first word of a sentence is capitalized, which does not matter here.
     seen = Counter(plain(w) for w in re.findall(r"[^\W\d_]+", text))
-    return {w: 3 if seen[w] >= EVERYDAY else 2 if seen[w] >= KNOWN else 1 for w in words}
+    hush = quiet(lang)
+    return {w: 0 if hush.fullmatch(w) else 3 if seen[w] >= EVERYDAY else 2 if seen[w] >= KNOWN else 1 for w in words}
 
 
 def graph(words: dict[str, int]) -> list[int]:
@@ -130,7 +140,7 @@ def main() -> None:
     for lang in args.lang:
         words = load(lang)
         levels = Counter(words.values())
-        print(f"{lang}: {len(words)} words, {levels[2]} known, {levels[3]} everyday")
+        print(f"{lang}: {len(words)} words, {levels[2]} known, {levels[3]} everyday, {levels[0]} quiet")
         if args.stats:
             count = Counter(c for w, k in words.items() if k > 1 and len(w) < 9 for c in w)
             total = sum(count.values())

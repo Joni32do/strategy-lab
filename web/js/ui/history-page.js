@@ -1,5 +1,6 @@
-/* Your games: Kiesel first (kept on this device by kiesel/finale.js), then
- * everything else, with records and replays from the history of the lab. */
+/* Your games: Kiesel and our other tables first (kept on this device by
+ * kiesel/finale.js and table/finale.js), then everything else, with records
+ * and replays from the history of the lab. */
 
 import { api } from '../api.js';
 import { h, timeAgo } from '../dom.js';
@@ -9,6 +10,8 @@ import { splitBar } from '../charts.js';
 import { face } from '../kiesel/art.js';
 import { RIVALS, shortName } from '../kiesel/rivals.js';
 import { gamesLog } from '../kiesel/finale.js';
+import { gamesLog as tableLog } from '../table/stage.js';
+import { OURS } from './ours.js';
 import { botLevel, levelIcon } from './level.js';
 
 export class HistoryPage {
@@ -17,7 +20,7 @@ export class HistoryPage {
     this.rest = h('div.hs-rest', h('div.waking-bar', h('i')));
     el.append(h('div.page.front.history',
       h('header.band', h('h1', 'Your games'), h('p', 'Every island, every win, every "one more round".')),
-      this.kiesel(), this.rest));
+      this.kiesel(), OURS.map((g) => this.table(g)), this.rest));
     await store.ready();
     await store.refresh();
     const { games } = await api.history({ limit: 30 });
@@ -36,10 +39,16 @@ export class HistoryPage {
     const best = log.filter((g) => g.won).sort((a, b) => a.rounds - b.rounds)[0];
     return h('section.hs-card', h('h2', 'Kiesel'),
       h('div.hs-three', stat(log.length, log.length > 1 ? 'islands' : 'island'), stat(won, 'won'), stat(best ? best.rounds : '-', 'fewest rounds')),
-      h('div.hs-list', log.slice(0, 12).map((g) => h('div.hs-row', { class: g.won ? 'won' : '' },
-        h('span.hs-faces', g.rivals.map((id) => h('i', { html: face(RIVALS[id]?.kind || 'hedgehog', g.won ? 'sad' : g.winner === id ? 'glad' : 'calm', 34) }))),
-        h('span.grow', h('b', g.won ? `You beat ${names(g.rivals)}` : `${shortName(g.winner)} won`), h('small', `${g.points.join(' : ')} in ${g.rounds} rounds, ${timeAgo(g.at / 1000)}`)),
-        g.won ? icon('trophy') : null))));
+      h('div.hs-list', log.slice(0, 12).map((g) => row(g, `${g.points.join(' : ')} in ${g.rounds} rounds`))));
+  }
+
+  /* Kritzel, Bimmel, Stapel: only those you have played. */
+  table({ id, name }) {
+    const log = tableLog(id);
+    if (!log.length) return null;
+    return h('section.hs-card', h('h2', name),
+      h('div.hs-three', stat(log.length, log.length > 1 ? 'games' : 'game'), stat(log.filter((g) => g.won).length, 'won'), stat(Math.max(...log.map((g) => g.points[0])), 'most points')),
+      h('div.hs-list', log.slice(0, 8).map((g) => row(g, `${g.points.join(' : ')} points${g.daily ? ', game of the day' : ''}`))));
   }
 
   others() {
@@ -70,6 +79,11 @@ export class HistoryPage {
   }
 }
 
+/* One finished game: who was there, who won, and the points (yours first). */
+const row = (g, text) => h('div.hs-row', { class: g.won ? 'won' : '' },
+  h('span.hs-faces', g.rivals.map((id) => h('i', { html: face(RIVALS[id]?.kind || 'hedgehog', g.won ? 'sad' : g.winner === id ? 'glad' : 'calm', 34) }))),
+  h('span.grow', h('b', g.won ? `You beat ${names(g.rivals)}` : RIVALS[g.winner] ? `${shortName(g.winner)} won` : 'A draw'), h('small', `${text}, ${timeAgo(g.at / 1000)}`)),
+  g.won ? icon('trophy') : null);
 const names = (ids) => ids.map(shortName).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const stat = (n, label) => h('div', h('b.num', String(n)), h('small', label));
 function fmt(x) { return Number.isInteger(x) ? String(x) : x.toFixed(1); }

@@ -5,22 +5,22 @@ The API is stateless. Every play request carries the whole session
 applies the new action, lets chance and bots move, and returns the new log
 together with the scene to draw. See :mod:`strategy_lab.core.session`.
 
-=============================  =================================================
-``GET  /api/catalog``          chapters -> families -> games, with lock state
-``GET  /api/games/<id>``       rulebook, params, bots, cards, challenges, lenses
-``GET  /api/games/<id>/guide`` the rules in pictures, and the game as a computer sees it
-``POST /api/play``             replay + act + advance; returns scene and log
-``POST /api/lens/<id>``        run a lens on the current position
-``POST /api/simulate``         a card stack against a bot over many games
-``POST /api/lab``              your strategy against a bot, plus replayable highlights
-``GET  /api/concepts``         cheatsheet cards with learned flags
-``GET  /api/profile``          profile, progress and statistics
-``PATCH /api/profile``         update name, tutorial progress or settings
-``POST /api/profile/concept``  mark a concept card as seen
-``POST /api/profile/reset``    forget everything
-``GET  /api/history``          finished games (newest first)
-``GET  /api/dev/version``      changes when Python or web files change
-=============================  =================================================
+==============================  =================================================
+``GET  /api/catalog``           chapters -> families -> games, with lock state
+``GET  /api/games/<id>``        rulebook, params, bots, cards, challenges, lenses
+``GET  /api/games/<id>/guide``  the rules in pictures, and the game as a computer sees it
+``POST /api/play``              replay + act + advance; returns scene and log
+``POST /api/lens/<id>``         run a lens on the current position
+``POST /api/simulate``          a card stack against a bot over many games
+``POST /api/lab``               your strategy against a bot, plus replayable highlights
+``GET  /api/concepts``          cheatsheet cards with learned flags
+``GET  /api/profile``           profile, progress and statistics
+``PATCH /api/profile``          update name, tutorial progress or settings
+``POST /api/profile/concept``   mark a concept card as seen
+``POST /api/profile/reset``     forget everything
+``GET  /api/history``           finished games (newest first)
+``GET  /api/dev/version``       changes when Python or web files change
+==============================  =================================================
 """
 
 from __future__ import annotations

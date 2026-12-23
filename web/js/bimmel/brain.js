@@ -11,12 +11,16 @@
 
 import { ANY, AT, CITIES, COUNT, LINE, LOCO, PAY, TICKET, other, pathTo, ways } from './map.js';
 import { done, groups, legal, payments, sum } from './engine.js';
+import { quick } from '../table/rng.js';
 
 /** Cheapest lines that join every pair: {cost, lines} or null.
- * cost(line): 0 for your own, Infinity for somebody else's. */
-export function net(pairs, cost) {
+ * cost(line): 0 for your own, Infinity for somebody else's.
+ * The work triples with every city, so beyond `exact` cities a quick search
+ * takes over (quickNet). */
+export function net(pairs, cost, exact = 9) {
   const ends = [...new Set(pairs.flat())]; const k = ends.length;
   if (!k) return { cost: 0, lines: [] };
+  if (k > exact) return quickNet(pairs, cost);
   const all = 1 << k; const D = Array(all); const from = Array(all);
   const relax = (d, f) => {                       // Dijkstra from many starts at once
     const seen = new Uint8Array(CITIES);
@@ -54,6 +58,34 @@ export function net(pairs, cost) {
   const trace = (m, c) => { const f = from[m][c]; if (f < 0) { lines.add(~f); trace(m, other(~f, c)); } else if (f) { trace(f, c); trace(m ^ f, c); } };
   for (let g = (1 << n) - 1; g; g ^= part[g]) { const t = trees[part[g]]; trace(t.m, t.c); }
   return { cost: total, lines: [...lines] };
+}
+
+/** A good net for many tickets: add them one after the other, each may use
+ * what is there, drop what nobody needs, reroute every ticket once more.
+ * Tries several orders. */
+export function quickNet(pairs, cost, tries = 24) {
+  const W = Float64Array.from({ length: COUNT }, (_, l) => cost(l)); const n = pairs.length;
+  const linked = (set, [a, b]) => { const seen = new Uint8Array(CITIES); const todo = [a]; seen[a] = 1; while (todo.length) { const c = todo.pop(); if (c === b) return true; for (const l of AT[c]) if (set.has(l)) { const o = other(l, c); if (!seen[o]) { seen[o] = 1; todo.push(o); } } } return false; };
+  const add = (set, [a, b]) => { const w = ways(a, (l) => (set.has(l) ? 0 : W[l])); if (!(w.far[b] < Infinity)) return false; for (const l of pathTo(w.via, a, b)) set.add(l); return true; };
+  const prune = (set) => { for (const l of [...set].sort((x, y) => W[y] - W[x])) { set.delete(l); if (!pairs.every((p) => linked(set, p))) set.add(l); } };
+  const price = (set) => { let v = 0; for (const l of set) v += W[l]; return v; };
+  const rnd = quick(77); const order = pairs.map((_, i) => i); let best = null; let top = Infinity;
+  for (let t = 0; t < tries; t++) {
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    let set = new Set(); for (const i of order) if (!add(set, pairs[i])) return null;
+    prune(set); let v = price(set);
+    for (let again = true; again;) {
+      again = false;
+      for (const l of [...set]) {                 // without this line, is there something cheaper?
+        const s2 = new Set(set); s2.delete(l); const w = W[l]; W[l] = Infinity; let ok = true;
+        for (const p of pairs) if (!linked(s2, p) && !add(s2, p)) { ok = false; break; }
+        W[l] = w; if (!ok) continue;
+        prune(s2); const v2 = price(s2); if (v2 < v - 1e-9) { set = s2; v = v2; again = true; break; }
+      }
+    }
+    if (v < top - 1e-9) { top = v; best = set; }
+  }
+  return { cost: top, lines: [...best] };
 }
 
 /* ------------------------------------------------------------------ characters */
@@ -133,7 +165,7 @@ function urgent(s, p, now, goal, h) {
   for (const l of now) {
     const own = s.own[l]; s.own[l] = 99;
     const ids = s.tickets[p]; let hurt = 0;
-    const other = plan(s, p, ids, h); hurt = Math.min(12, sum(other.lines.map((x) => LINE[x].len)) - sum(goal.map((x) => LINE[x].len)) + 6 * other.lost.length);
+    if (h.fear) { const other = plan(s, p, ids, h); hurt = Math.min(12, sum(other.lines.map((x) => LINE[x].len)) - sum(goal.map((x) => LINE[x].len)) + 6 * other.lost.length); }
     s.own[l] = own;
     const v = h.fear * hurt + 0.5 * PAY[LINE[l].len] - 0.8 * payments(s.hand[p], l)[0].k;
     if (v > top) { top = v; best = l; }

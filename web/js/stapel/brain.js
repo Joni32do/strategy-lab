@@ -6,11 +6,13 @@
  *  - a plan: a shopping list with limits, read from top to bottom. The
  *    characters shop like this, and scripts/stapel_lab.mjs searched for the
  *    best list for the first set.
- *  - the crystal ball (advise): try every card you could buy now, play the
- *    rest of the game out a hundred times each, and see who wins. */
+ *  - the crystal ball (look): try every card you could buy now, play the rest
+ *    of the game out hundreds of times each, and see who wins. */
 
-import { CARDS, LANDS } from './cards.js';
-import { apply, buyable, canMake, clone, forget, owned, points, purse } from './engine.js';
+import { quick, shuffle } from '../table/rng.js';
+import { BOOK } from './book.js';
+import { CARDS, FIRST_SET, LANDS, PEOPLE } from './cards.js';
+import { HAND, apply, buyable, canMake, clone, forget, owned, points, purse } from './engine.js';
 
 /* ------------------------------------------------------------------- plans */
 /* list: [card, how many at most], best first. houses, huts: buy them when so
@@ -20,15 +22,47 @@ export const PLANS = {
   baker: { name: 'Money and two Hildes', list: [['castle', 99], ['gold', 99], ['hilde', 2], ['silver', 99]], houses: 2, huts: 1 },
   best: { name: 'The best list', list: [['castle', 99], ['gold', 99], ['vera', 4], ['rocco', 2], ['brack', 2], ['silver', 99]], houses: 3, huts: 1 },
   clean: { name: 'Sweep first', list: [['castle', 99], ['broom', 1], ['gold', 99], ['vera', 4], ['brack', 2], ['rocco', 1], ['silver', 3], ['pip', 1]], houses: 2, huts: 1, wait: 3 },
-  crowd: { name: 'Every face once', list: [['castle', 99], ['vera', 2], ['brack', 2], ['fair', 2], ['magpie', 1], ['gold', 1], ['hilde', 2], ['rocco', 1], ['lumi', 1], ['tinker', 1], ['pip', 2], ['bench', 1], ['silver', 2], ['umbrella', 1], ['broom', 1]], houses: 1, huts: 0 },
+  crowd: { name: 'Every helper once', list: [['castle', 99], ['vera', 2], ['brack', 2], ['fair', 2], ['magpie', 1], ['gold', 1], ['hilde', 2], ['rocco', 1], ['lumi', 1], ['tinker', 1], ['pip', 2], ['bench', 1], ['silver', 2], ['umbrella', 1], ['broom', 1]], houses: 1, huts: 0 },
 };
 
-const counts = (list) => { const n = {}; for (const c of list) n[c] = (n[c] || 0) + 1; return n; };
+const keyOf = (set) => PEOPLE.map((c, i) => (set.includes(c) ? String.fromCharCode(97 + i) : '')).join('');
+/** Games in 100 the best list wins against "only money". */
+export const bookWins = (set) => +(BOOK[keyOf(set)] || '|||0').split('|')[4];
+/** The best list found for a market of eight (book.js). */
+export function bookPlan(set) {
+  if (!BOOK[keyOf(set)]) return PLANS.baker;
+  const [list, houses, huts, wait] = BOOK[keyOf(set)].split('|');
+  return { name: 'The best list', list: [['castle', 99], ...list.split(' ').map((x) => [{ G: 'gold', S: 'silver' }[x[0]] || PEOPLE[x.charCodeAt(0) - 97], +x.slice(1) || 99])], houses: +houses, huts: +huts, wait: +wait };
+}
+PLANS.book = bookPlan(FIRST_SET);
+
+/* How the islanders shop in a market. */
+export function planOf(id, set, seed = 1) {
+  const some = (list) => list.filter(([c]) => set.includes(c) || !PEOPLE.includes(c));
+  if (id === 'vera') return bookPlan(set);
+  if (id === 'pip') return { list: some([['castle', 99], ...shuffle({ rng: seed }, set.slice()).map((c) => [c, CARDS[c].cost > 3 ? 2 : 1]), ['gold', 2], ['silver', 2]]), houses: 1, huts: 0 };
+  if (id === 'rocco') return { list: some([['castle', 99], ['magpie', 3], ['gold', 99], ['rocco', 3], ['silver', 99]]), houses: 2, huts: 1 };
+  if (id === 'brack') return { list: some([['castle', 99], ['gold', 99], ['brack', 3], ['vera', 1], ['fair', 1], ['silver', 99], ['pip', 1]]), houses: 2, huts: 1 };
+  return { list: some([['castle', 99], ['hilde', 3], ['gold', 99], ['silver', 4], ['umbrella', 1], ['bench', 1]]), houses: 4, huts: 2 };       // hilde: cozy, a little early with the houses
+}
+
+/** What a hand of this deck is worth: coins to spend on average, how often it
+ * reaches 8, and how often each sum comes (12 means 12 or more). The deck is
+ * shuffled and played k times. */
+export function strength(s, p, k = 120, seed = 5) {
+  const all = owned(s, p); let sum = 0; let eight = 0; const rnd = { rng: seed }; const hist = Array(13).fill(0);
+  for (let i = 0; i < k; i++) {
+    const t = clone(s); t.turn = p; t.phase = 'play'; t.ask = null; t.queue = []; t.table = []; t.acts = 1; t.buys = 1; t.coins = 0; t.paid = false; t.n = 1; t.rng = seed * 1000 + i;
+    t.deck[p] = shuffle(rnd, all.slice()); t.hand[p] = t.deck[p].splice(-HAND); t.used[p] = [];
+    for (let go = 0; go < 60; go++) { if (t.ask) { apply(t, { t: 'pick', list: answer(t) }); continue; } const c = nextCard(t, p); if (!c) break; apply(t, { t: 'play', c }); }
+    const v = purse(t, p); sum += v; eight += v >= 8; hist[Math.min(12, v)] += 1;
+  }
+  return { coins: sum / k, castle: eight / k, hist: hist.map((x) => x / k), cards: all.length };
+}
 
 /** What the plan buys with this many coins, or null. */
 export function shop(s, p, plan, coins = purse(s)) {
-  const left = s.pile.castle;
-  const mine = counts(owned(s, p));
+  const left = s.pile.castle; const mine = s.has[p];
   const can = (c) => s.pile[c] > 0 && CARDS[c].cost <= coins;
   if (can('castle') && (mine.gold || 0) + (mine.silver || 0) >= (plan.wait || 0)) return 'castle';
   if (left <= plan.houses && can('house')) return 'house';
@@ -48,7 +82,7 @@ const FIRST = { vera: 9, brack: 8, pip: 7, fair: 6 };
 const THEN = { magpie: 6, hilde: 5, rocco: 4, umbrella: 3, tinker: 2.5, bench: 2, broom: 1 };
 
 function junk(s, p) {
-  const hand = s.hand[p]; const all = counts(owned(s, p));
+  const hand = s.hand[p]; const all = s.has[p];
   const cash = (all.penny || 0) + 2 * (all.silver || 0) + 3 * (all.gold || 0);
   const out = hand.filter((c) => c === 'nettle');
   if (s.pile.castle > 2) out.push(...hand.filter((c) => c === 'hut'));
@@ -102,7 +136,7 @@ export function answer(s, plan = PLANS.baker) {
     return list.length ? [list.sort((a, b) => rank[b] - rank[a])[0]] : [];
   }
   // make: the plan first, then the best thing for the money
-  const mine = counts(owned(s, p));
+  const mine = s.has[p];
   const want = plan.list.find(([c, most]) => c in s.pile && canMake(s, c, ask.upto) && (mine[c] || 0) < most && (CARDS[c].cost >= ask.upto - 1 || !late(s)));
   if (late(s) && canMake(s, 'house', ask.upto)) return ['house'];
   if (late(s) && s.pile.castle <= 1 && canMake(s, 'hut', ask.upto)) return ['hut'];
@@ -128,30 +162,28 @@ export function playOut(s, plans, limit = 60) {
 }
 
 /* --------------------------------------------------------- the crystal ball */
-/** Every card you could buy now (or none), with the share of games won after
- * it: [{c, win, lead}], best first. The same shuffles are used for each. */
-export function advise(s, p, { games = 60, plans = [PLANS.baker, PLANS.money], only = null, salt = 1 } = {}) {
-  const coins = purse(s);
-  let list = [...buyable(s, coins), null].filter((c) => c !== 'penny' && (c !== null || true));
-  if (only) list = list.filter((c) => only.includes(c));
-  if (coins >= 8 && s.pile.castle === 1 && points(s, p) + 6 > Math.max(...s.turns.map((_, q) => (q === p ? -99 : points(s, q))))) list = ['castle'];
-  const out = list.map((c) => ({ c, win: 0, lead: 0, best: -1 }));
-  for (const x of out) {
-    for (const plan of plans) {
-      let win = 0; let lead = 0;
-      for (let g = 0; g < games; g++) {
-        const t = forget({ ...s, rng: (salt * 7919 + g * 104729) | 0 }, p);
-        if (x.c) apply(t, { t: 'buy', c: x.c });
-        // Further buys of this turn follow the plan.
-        playOut(t, Array(s.n).fill(plan));
-        const pts = t.turns.map((_, q) => points(t, q));
-        const other = Math.max(...pts.filter((_, q) => q !== p));
-        win += t.phase === 'over' && t.winner === p ? 1 : t.winner < 0 ? 0.5 : 0;
-        lead += pts[p] - other;
-      }
-      const v = win / games;
-      if (v > x.best) { x.best = v; x.win = v; x.lead = lead / games; }
-    }
-  }
-  return out.sort((a, b) => (b.win + 0.01 * b.lead) - (a.win + 0.01 * a.lead));
+/** What the ball compares: every card you could buy now, and buying nothing. */
+export function wishes(s, p, coins = purse(s, p)) {
+  // Six points that also end the game while you are ahead: nothing to think about.
+  if (coins >= CARDS.castle.cost && s.pile.castle === 1 && points(s, p) + 6 > Math.max(...s.turns.map((_, q) => (q === p ? -99 : points(s, q))))) return ['castle'];
+  return [...buyable(s, coins), null];
 }
+
+/** Plays the rest of the game out, k times per card, with the same shuffles
+ * for each of them. Returns sums, so that many short looks add up:
+ * [{c, win, lead, n}]. Nobody's hand is known: `forget` mixes them again. */
+export function look(s, p, list, { from = 0, k = 20, salt = 1, plan = bookPlan(s.set) } = {}) {
+  const out = list.map((c) => ({ c, win: 0, lead: 0, n: k })); const plans = Array(s.n).fill(plan);
+  for (let g = from; g < from + k; g++) for (const x of out) {
+    const t = forget({ ...s, rng: (salt * 7919 + g * 104729) | 0 }, p);
+    apply(t, x.c ? { t: 'buy', c: x.c } : { t: 'end' });
+    playOut(t, plans);                             // further buys of this turn follow the plan
+    const pts = t.turns.map((_, q) => points(t, q));
+    x.win += t.phase === 'over' && t.winner === p ? 1 : t.winner < 0 ? 0.5 : 0;
+    x.lead += pts[p] - Math.max(...pts.filter((_, q) => q !== p));
+  }
+  return out;
+}
+/** Games won count, points ahead make it calmer. */
+export const glow = (x) => (x.win + 0.015 * x.lead) / x.n;
+export const advise = (s, p, { k = 200, salt = 1, plan } = {}) => look(s, p, wishes(s, p), { k, salt, plan }).sort((a, b) => glow(b) - glow(a));

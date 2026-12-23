@@ -19,6 +19,7 @@ export function newGame({ players = 2, seed = 1, first = 0, set = FIRST_SET, cas
   const s = {
     v: 1, n: players, rng: seed | 0, turn: first % players, phase: 'play', set: set.slice(), castles,
     pile: {}, deck: [], hand: [], used: [], table: [], out: [],
+    has: Array.from({ length: players }, () => ({ penny: 7, hut: 3 })),   // how many of each card a player owns, wherever they are
     acts: 1, buys: 1, coins: 0, paid: false, ask: null, queue: [], turns: Array(players).fill(0), winner: -1, last: null,
   };
   for (const id of IDS) if (CARDS[id].kind !== 'act') s.pile[id] = { penny: 60, silver: 40, gold: 30, nettle: 10 * (players - 1) }[id] ?? castles;
@@ -33,16 +34,18 @@ export function newGame({ players = 2, seed = 1, first = 0, set = FIRST_SET, cas
 
 export const clone = (s) => ({
   ...s, pile: { ...s.pile }, deck: s.deck.map((x) => x.slice()), hand: s.hand.map((x) => x.slice()), used: s.used.map((x) => x.slice()),
-  table: s.table.slice(), out: s.out.slice(), queue: s.queue.map((q) => ({ ...q })), ask: s.ask && { ...s.ask }, turns: s.turns.slice(),
+  has: s.has.map((x) => ({ ...x })), table: s.table.slice(), out: s.out.slice(), queue: s.queue.map((q) => ({ ...q })), ask: s.ask && { ...s.ask }, turns: s.turns.slice(),
 });
 
 export const owned = (s, p) => [...s.deck[p], ...s.hand[p], ...s.used[p], ...(s.turn === p ? s.table : [])];
-export const points = (s, p) => owned(s, p).reduce((k, c) => k + (CARDS[c].points || 0), 0);
+export const points = (s, p) => { const n = s.has[p]; return (n.hut || 0) + 3 * (n.house || 0) + 6 * (n.castle || 0) - (n.nettle || 0); };
 export const moneyIn = (hand) => hand.reduce((k, c) => k + (CARDS[c].kind === 'money' ? CARDS[c].coins : 0), 0);
 /** What you can spend now: coins on the table plus the money in your hand. */
 export const purse = (s, p = s.turn) => s.coins + (s.paid ? 0 : moneyIn(s.hand[p]));
 export const emptyPiles = (s) => Object.keys(s.pile).filter((c) => !s.pile[c]);
-export const buyable = (s, coins = purse(s)) => Object.keys(s.pile).filter((c) => s.pile[c] > 0 && CARDS[c].cost <= coins && c !== 'nettle');
+/** For sale is everything but pennies and nettles. */
+export const forSale = (c) => c !== 'nettle' && c !== 'penny';
+export const buyable = (s, coins = purse(s)) => Object.keys(s.pile).filter((c) => s.pile[c] > 0 && CARDS[c].cost <= coins && forSale(c));
 const take = (list, c) => { const i = list.indexOf(c); if (i < 0) throw new Error(`no ${c} here`); list.splice(i, 1); return c; };
 
 function draw(s, p, k, ev) {
@@ -62,10 +65,13 @@ function draw(s, p, k, ev) {
 function gain(s, p, c, ev, why, to = 'used') {
   if (!s.pile[c]) return false;
   s.pile[c] -= 1;
-  s[to][p].push(c);
+  s[to][p].push(c); s.has[p][c] = (s.has[p][c] || 0) + 1;
   ev?.push({ e: 'gain', p, c, why });
   return true;
 }
+
+/* Out of the deck, for good. */
+function throwOut(s, p, c) { s.out.push(take(s.hand[p], c)); s.has[p][c] -= 1; }
 
 export function legal(s) {
   if (s.phase === 'over') return [];
@@ -91,7 +97,7 @@ function options(s) {
   go(0, []);
   return out;
 }
-export const canMake = (s, c, upto) => s.pile[c] > 0 && CARDS[c].cost <= upto && c !== 'nettle';
+export const canMake = (s, c, upto) => s.pile[c] > 0 && CARDS[c].cost <= upto && forSale(c);
 
 /* A question for a player. Without a choice it answers itself. */
 function askFor(s, ask) {
@@ -178,11 +184,11 @@ function answer(s, list, ev) {
   if (!ok) throw new Error('not an answer to this question');
   s.ask = null;
   switch (ask.what) {
-    case 'sweep': for (const c of list) s.out.push(take(s.hand[p], c)); if (list.length) ev?.push({ e: 'sweep', p, cards: list }); break;
+    case 'sweep': for (const c of list) throwOut(s, p, c); if (list.length) ev?.push({ e: 'sweep', p, cards: list }); break;
     case 'tax': for (const c of list) s.used[p].push(take(s.hand[p], c)); ev?.push({ e: 'tax', p, cards: list }); break;
     case 'make': if (list.length) gain(s, p, list[0], ev, 'make'); break;
     case 'swap': {
-      const c = take(s.hand[p], list[0]); s.out.push(c); ev?.push({ e: 'sweep', p, cards: [c] });
+      const c = list[0]; throwOut(s, p, c); ev?.push({ e: 'sweep', p, cards: [c] });
       askFor(s, { p, what: 'make', from: 'pile', upto: CARDS[c].cost + 2, min: 1 });
       break;
     }

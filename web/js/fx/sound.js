@@ -86,6 +86,9 @@ export const SOUNDS = {
   turn: () => { tone(note(3), 0, 0.12, { type: 'triangle', vol: 0.2 }); tone(note(5), 0.1, 0.2, { type: 'triangle', vol: 0.22 }); },
   secret: () => [7, 9, 10, 12].forEach((n, i) => tone(note(n), i * 0.07, 0.4, { vol: 0.13 })),
   star: () => [5, 7, 9].forEach((n, i) => tone(note(n), i * 0.06, 0.25, { type: 'triangle', vol: 0.2 })),
+  clack: (i = 0) => { puff(0, 0.045, { f: 1100 + 90 * i, q: 3, vol: 0.6 }); tone(210 + 26 * i, 0, 0.08, { type: 'triangle', vol: 0.4, to: 130 + 16 * i }); },
+  chug: () => puff(0, 0.09, { f: 520, q: 0.8, vol: 0.32, kind: 'lowpass' }),
+  whistle: () => { for (const [t, l] of [[0, 0.15], [0.21, 0.42]]) for (const [f, v] of [[740, 0.16], [932, 0.12], [1110, 0.08]]) tone(f, t, l, { type: 'triangle', vol: v, attack: 0.03 }); },
   win: () => { [0, 2, 4, 5, 4, 5, 7, 10].forEach((n, i) => { tone(note(n), i * 0.12, 0.34, { type: 'triangle', vol: 0.3 }); tone(note(n - 5), i * 0.12, 0.3, { vol: 0.13 }); }); puff(0.9, 0.9, { f: 6000, q: 0.8, vol: 0.1 }); },
   lose: () => [5, 4, 2, 0].forEach((n, i) => tone(note(n, 294), i * 0.19, 0.4, { type: 'triangle', vol: 0.22 })),
 };

@@ -56,7 +56,7 @@ function rules(lang) {
         const sum = word.reduce((k, [c, x]) => k + VALUE[lang][x] * (BONUS[c] === 2 ? 2 : BONUS[c] === 3 ? 3 : 1), 0); const times = word.reduce((k, [c]) => k * (BONUS[c] === 4 ? 2 : BONUS[c] === 5 ? 3 : 1), 1);
         await sleep(300); if (ctx.alive()) { plusAt(st, cells[word[word.length - 1][0]], times > 1 ? `${sum} × ${times} = ${sum * times}` : `${sum}`); play('coin'); }
       }) },
-    { title: 'All seven at once', text: 'Get rid of your whole hand in one move and 40 points come on top. It happens more often than you think.',
+    { title: 'All seven at once', text: `Get rid of your whole hand in one move and 40 points come on top. When Vera plays against herself, it happens in ${lang === 'de' ? 'two games out of five' : 'almost every second game'}.`,
       show: (st, ctx) => forever(ctx, 2600, async () => { const cells = board(st); const w = line(T.all, CENTER - 3, 1); await write(cells, w, lang, ctx, { cls: 'mine', gap: 120 }); await sleep(200); if (ctx.alive()) { plusAt(st, cells[CENTER], '+40'); play('star'); } }) },
     { title: 'The last letter', text: 'When the bag is empty and somebody lays their last letter, the game is over. What is left in your hand costs its points. So get rid of the hard ones in time!',
       show: (st, ctx) => forever(ctx, 2200, async () => {
@@ -79,7 +79,7 @@ const chips = (text, lang, cls = '') => h('span.kz-hand', { class: cls }, codes(
 
 function best(lang) {
   const T = TEXT[lang]; const w = LEAVES[lang];
-  const long = { games: 600, share: lang === 'de' ? 0.24 : 0.23 }; const keep = { games: 4000, share: 0.61 };
+  const long = { games: 3000, share: lang === 'de' ? 0.27 : 0.22 }; const keep = { games: 6000, share: lang === 'de' ? 0.61 : 0.6 };
   const vera = face('owl', 'think', 60); const pip = face('squirrel', 'glad', 60); const brack = face('otter', 'happy', 60);
   return { id: 'best', label: 'The optimum', icon: 'target', steps: [
     { title: 'Long words or good points?', text: 'Two computers know every word. One always lays the longest, the other the one that pays most. Place your bet!',
@@ -89,10 +89,10 @@ function best(lang) {
         right: `${T.a[1] - T.b[1]} points less now, but the hard letters are gone. With the next two words it is ${T.b[1]} + ${T.b[3]} against ${T.a[1]} + ${T.a[3]}.`, on: () => discover('kz-keep') }) },
     { title: 'The price list in Vera\'s head', text: 'After thousands of games against itself, the computer looked back: which letters helped when they stayed? Green ones are worth keeping, red ones should go.',
       show: (st) => { const list = Array.from({ length: 30 }, (_, i) => i + 1).filter((t) => bagOf(lang).includes(t)).sort((a, b) => w.first[b] - w.first[a]); const top = Math.max(...list.map((t) => Math.abs(w.first[t])));
-        st.replaceChildren(h('div.kz-worth', list.map((t) => h('div', tile(t, lang), h('span.bar', h('i', { class: w.first[t] < 0 ? 'low' : '', style: { width: `${(50 * Math.abs(w.first[t])) / top}%` } })), h('b', `${w.first[t] > 0 ? '+' : ''}${Math.round(w.first[t])}`))))); } },
+        st.replaceChildren(h('div.kz-worth', list.map((t) => h('div', tile(t, lang), h('span.kz-bar', h('i', { class: w.first[t] < 0 ? 'low' : '', style: { width: `${(50 * Math.abs(w.first[t])) / top}%` } })), h('b', `${w.first[t] > 0 ? '+' : ''}${Math.round(w.first[t])}`))))); } },
     { title: 'Points now plus letters for later', text: 'Vera adds both numbers for every word and takes the highest sum. That is the whole trick, and it is how strong players of nearly every game think.',
       show: race({ ask: 'How much does it help? Same dictionary, same luck.', a: { name: 'Points plus letters', html: vera }, b: { name: 'Points only', html: brack }, job: { game: 'kritzel', a: 'leaves+everyday', b: 'plain+everyday', lang }, games: 80, long: keep, after: 'Nothing else changed, only what she keeps.' }) },
-    { title: 'How she finds every word', text: 'Seven letters can stand in 13,699 orders. She never tries them all: she walks through the dictionary letter by letter and turns around at the first dead end.',
+    { title: 'How she finds every word', text: 'Seven letters make 13,699 rows, if you count the short ones. She never tries them all: she walks through the dictionary letter by letter and turns around at the first dead end.',
       show: (st, ctx) => { const rows = T.walk.map((x) => h('div.kz-walk')); st.replaceChildren(h('div.kz-maze', rows)); const [good] = T.walk;
         forever(ctx, 1600, async () => { for (const r of rows) r.replaceChildren(); for (let i = T.walk.length - 1; i >= 0; i--) { const word = T.walk[i]; for (let k = 0; k < word.length; k++) { if (!ctx.alive()) return; const ok = i === 0 || good.startsWith(word.slice(0, k + 1)); rows[i].append(tile(codes(word[k])[0], lang, `fall ${ok ? 'mine' : 'dead'}`)); play(ok ? 'gain' : 'no', k); await sleep(ok ? 260 : 700); if (!ok) { rows[i].append(h('span.end', icon('close'))); break; } } if (i === 0) rows[0].append(h('span.end.ok', icon('check'))); } }); } },
     { title: 'Now you', text: 'One board, one question: which word pays most? The computer has looked at all of them. You get as many tries as you like.',
