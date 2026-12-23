@@ -17,6 +17,7 @@ import { ToyPage } from './toys/page.js';
 import { GamePage } from './ui/game-page.js';
 import { HistoryPage } from './ui/history-page.js';
 import { KieselPage } from './kiesel/page.js';
+import { KritzelPage } from './kritzel/page.js';
 import { openCheatsheet } from './ui/cheatsheet.js';
 import { initCelebrate } from './ui/celebrate.js';
 
@@ -44,6 +45,7 @@ async function boot() {
   route('/solved', SolvedPage);
   route('/history', HistoryPage);
   route('/kiesel', KieselPage, 'game');
+  route('/kritzel', KritzelPage, 'game');
   route('/toy/:id', ToyPage, 'game');
   route('/game/:id', GamePage, 'game');
   store.on('profile', useSkin);

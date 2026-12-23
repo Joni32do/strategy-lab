@@ -24,13 +24,13 @@ export const L2 = 2; export const L3 = 3; export const W2 = 4; export const W3 =
 const PLAN = `
 ..#.l.l.#..
 .w...L...w.
-#..l...l..#
-..l..w..l..
-l...L.L...l
-.L.w.w.w.L.
-l...L.L...l
-..l..w..l..
-#..l...l..#
+#...l.l...#
+...w...w...
+l.l.L.L.l.l
+.L...w...L.
+l.l.L.L.l.l
+...w...w...
+#...l.l...#
 .w...L...w.
 ..#.l.l.#..`;
 export const BONUS = Uint8Array.from(PLAN.replace(/\n/g, ''), (c) => ({ l: L2, L: L3, w: W2, '#': W3 }[c] || 0));

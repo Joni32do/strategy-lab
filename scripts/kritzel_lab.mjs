@@ -8,16 +8,15 @@
  * fit over many games against itself gives a price for every letter. The next
  * round plays with these prices, and so on (policy iteration).
  *
- * Players for a duel: plain (most points now), leaves (points plus letters),
- * everyday / known (only such words), long (as many letters as possible), blind
- * (does not see the colored cells). A "+" joins: "plain+everyday". */
+ * Players for a duel: web/js/kritzel/lab.js. */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { SIZE, VALUE, apply, bagOf, newGame } from '../web/js/kritzel/engine.js';
+import { apply, bagOf, newGame } from '../web/js/kritzel/engine.js';
 import { bestAction } from '../web/js/kritzel/brain.js';
 import { Words, spell } from '../web/js/kritzel/words.js';
 import { LEAVES } from '../web/js/kritzel/leaves.js';
+import { act, player } from '../web/js/kritzel/lab.js';
 
 const dictionary = (lang) => { const b = readFileSync(new URL(`../web/assets/words-${lang}.bin`, import.meta.url)); return new Words(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const NF = 63;                                 // 1, first copy of a letter (30), further copies (30), sorts out of balance
@@ -54,31 +53,12 @@ function learnPart({ lang, seed, games, w }) {
   return { A, b, count };
 }
 
-/* What a move would pay on a board without colored cells, minus what it pays. */
-const blindness = (s) => (m) => {
-  const v = VALUE[s.lang]; let sum = 0;
-  const at = (i) => s.cells[m.d === 1 ? m.line * SIZE + i : i * SIZE + m.line];
-  let a = m.pos[0]; while (a > 0 && at(a - 1)) a -= 1;
-  for (let i = a, k = 0; i < SIZE; i++) { if (at(i)) sum += v[at(i)]; else if (k < m.k && m.pos[k] === i) { sum += v[m.tile[k]]; k += 1; } else break; }
-  return sum - m.pts;
-};
-
-function player(name, lang) {
-  const o = { min: 1 };
-  for (const part of name.split('+')) {
-    if (part === 'long') { o.leaves = false; o.taste = () => (m) => 1000 * m.k; } if (part === 'blind') { o.leaves = false; o.taste = blindness; }
-    if (part === 'plain') o.leaves = false; if (part === 'everyday') o.min = 3; if (part === 'known') o.min = 2;
-    const m = part.match(/^shift(-?[\d.]+)$/);            // every kept letter this much dearer
-    if (m) { const w = LEAVES[lang]; o.w = { ...w, first: w.first.map((x) => x + +m[1]), again: w.again.map((x) => x + +m[1]) }; }
-  }
-  return o;
-}
 function duelPart({ lang, seed, games, names }) {
   const dict = dictionary(lang); const opts = names.map((x) => player(x, lang)); const out = { won: [0, 0], draws: 0, pts: [0, 0], turns: 0, moves: [0, 0], diff2: 0 };
   for (let g = 0; g < games; g++) {
     // The same bag twice, with the seats swapped.
     const s = newGame({ lang, seed: seed + (g >> 1), first: 0 });
-    while (s.phase !== 'over' && s.turns < 120) { const who = (s.turn + g) % 2; const o = opts[who]; apply(s, bestAction(s, s.turn, dict, o.taste ? { ...o, taste: o.taste(s) } : o)); out.moves[who] += 1; }
+    while (s.phase !== 'over' && s.turns < 120) { const who = (s.turn + g) % 2; apply(s, act(s, opts[who], dict)); out.moves[who] += 1; }
     const a = s.score[g % 2]; const b = s.score[1 - (g % 2)];
     out.pts[0] += a; out.pts[1] += b; out.turns += s.turns; out.diff2 += (a - b) ** 2;
     if (a > b) out.won[0] += 1; else if (b > a) out.won[1] += 1; else out.draws += 1;
@@ -97,7 +77,7 @@ function solve(A, b, n, ridge) {
   return M.map((r, i) => (Math.abs(r[i]) < 1e-9 ? 0 : r[n] / r[i]));
 }
 
-const CREW = 12;
+const CREW = +(process.env.CREW || 12);
 const crew = (what, part) => Promise.all(Array.from({ length: CREW }, (_, i) => new Promise((ok, no) => {
   const w = new Worker(new URL(import.meta.url), { workerData: { what, ...part(i) } }); w.on('message', ok); w.on('error', no);
 })));

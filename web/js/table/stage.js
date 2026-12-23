@@ -20,6 +20,24 @@ export const savedGame = (id) => { const g = local.get(`lab.${id}.game`); return
 export const dropSaved = (id) => local.remove(`lab.${id}.game`);
 export const gamesLog = (id) => local.get(`lab.${id}.log`, []);
 
+/** After a quick drag, Chrome swallows the click of the next tap. If a finger
+ * lifts from a button and no click follows, click it. */
+export function rescueTaps(root) {
+  let down = null; let timer = 0; let saved = 0;
+  root.addEventListener('pointerdown', (e) => { down = e.target.closest('button'); }, true);
+  root.addEventListener('pointerup', (e) => {
+    const b = e.target.closest('button');
+    if (e.pointerType !== 'touch' || !b || b !== down) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (b.isConnected && !b.disabled) { b.click(); saved = performance.now(); } }, 90);
+  }, true);
+  root.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
+    clearTimeout(timer);
+    if (performance.now() - saved < 400) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+}
+
 export class Stage {
   /** @param id 'kiesel', 'bimmel' ...: names the save game
    * @param root an empty element   @param game {s, opts: {rivals}, minds} */
