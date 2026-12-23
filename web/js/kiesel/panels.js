@@ -6,8 +6,7 @@
 import { h, local, pct } from '../dom.js';
 import { icon } from '../icons.js';
 import { knock } from '../fx/haptics.js';
-import { hapticsOn, setHaptics } from '../fx/haptics.js';
-import { play, setSound, soundOn } from '../fx/sound.js';
+import { play } from '../fx/sound.js';
 import {
   CARDS, COST, DESERT, PEBBLES, RES, cardCount, cardPlays, cardsLeft, covers, income, openPoints, owner, pips, points, total,
 } from './engine.js';
@@ -19,38 +18,11 @@ import { FEATURES, bestBird, bestPlan, chances, features, openingWorth, bestFirs
 import { RIVALS, counter, dealsFor, faceFor, feel, haggleChance } from './rivals.js';
 import { chanceWithin, rollsLeft } from './hope.js';
 import { HEADS, found, discover } from '../secrets/found.js';
-import { openFeedback } from '../ui/feedback.js';
+import { menu, panel, row, toggle } from '../table/panel.js';
 
 const YOU = 0;
 const zeros = () => [0, 0, 0, 0, 0];
 const pile = (c, size = 26) => c.flatMap((k, r) => Array.from({ length: k }, () => h('i.kt-ri', { html: resIcon(r, size) })));
-
-/** Open a panel over the table. Swipe the handle down or tap outside to close. */
-export function panel(table, content, { title = '', cls = '', onClose = null } = {}) {
-  table.closeLayer();
-  const head = h('header', h('span.grip'), title ? h('h3', title) : null,
-    h('button.kt-x', { 'aria-label': 'Close', onclick: () => { play('tap'); close(); } }, icon('close')));
-  const box = h('section.kt-panel', { class: cls, role: 'dialog', 'aria-label': title?.textContent || title || null }, head, h('div.kt-body', content));
-  const scrim = h('div.kt-scrim', { onclick: () => close() });
-  table.layer.replaceChildren(scrim, box);
-  requestAnimationFrame(() => table.layer.classList.add('open'));
-  let gone = false;
-  function close() {
-    if (gone) return;
-    gone = true;
-    table._close = null;
-    table.layer.classList.remove('open');
-    setTimeout(() => { if (box.isConnected) { box.remove(); scrim.remove(); } }, 230);
-    onClose?.();
-  }
-  let y0 = null;
-  head.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; head.setPointerCapture(e.pointerId); });
-  head.addEventListener('pointermove', (e) => { if (y0 != null) box.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
-  const up = (e) => { if (y0 == null) return; const d = e.clientY - y0; y0 = null; box.style.transform = ''; if (d > 60) close(); };
-  head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
-  table._close = close;
-  return { box, close };
-}
 
 /* ------------------------------------------------------------------ trading */
 /* What do you want? What would you give? The faces answer while you decide. */
@@ -399,11 +371,8 @@ export function advice(table) {
 
 /* ------------------------------------------------------------------- menu */
 export function menuPanel(table) {
-  const toggle = (label, on, change) => h('button.kt-row', { onclick: (e) => { const v = !on(); change(v); play('tap'); e.currentTarget.querySelector('.kt-switch').classList.toggle('on', v); } },
-    h('span', label), h('i.kt-switch', { class: on() ? 'on' : '' }));
-  const row = (ic, label, fn) => h('button.kt-row', { onclick: () => { play('tap'); fn(); } }, icon(ic), h('span', label));
   const { s } = table;
-  const p = panel(table, h('div.kt-menu',
+  const p = menu(table, [
     s.turn === YOU && !table.busy && !table.running ? row('owl', 'What would Vera do?', () => {
       const { a, why } = advice(table);
       p.close();
@@ -417,15 +386,8 @@ export function menuPanel(table) {
     row('chart', 'Where do I stand?', () => standingPanel(table)),
     toggle('Show my chances', () => Boolean(local.get('lab.kiesel.odds', false)), (v) => { local.set('lab.kiesel.odds', v); table.drawOdds(); if (v) discover('odds'); }),
     toggle('Show what corners are worth', () => Boolean(table.showValues), (v) => { table.showValues = v; table.cornerValues(); }),
-    h('hr'),
-    toggle('Sound', soundOn, setSound),
-    toggle('Vibration', hapticsOn, setHaptics),
-    toggle('Faster rivals', () => Boolean(local.get('lab.kiesel.fast', false)), (v) => local.set('lab.kiesel.fast', v)),
-    h('hr'),
-    row('cheatsheet', 'How to play', () => { p.close(); import('./tour.js').then((m) => m.openRules(table.root)); }),
-    row('feedback', 'Something is off?', () => { p.close(); openFeedback(); }),
-    row('reset', 'Give up this island', () => { p.close(); table.onAgain?.(); })),
-  { title: `${cardsLeft(s)} cards left, round ${s.round || 1}` });
+  ],
+  { title: `${cardsLeft(s)} cards left, round ${s.round || 1}`, rules: () => import('./tour.js').then((m) => m.openRules(table.root)), quit: 'Give up this island' });
 }
 
 export { FEATURES, chances, openPoints };

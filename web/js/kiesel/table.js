@@ -9,7 +9,6 @@ import { clear, h, local, randomSeed, sleep, uid } from '../dom.js';
 import { icon } from '../icons.js';
 import { knock } from '../fx/haptics.js';
 import { play } from '../fx/sound.js';
-import { confetti } from '../ui/celebrate.js';
 import {
   COST, LIMIT, PEBBLES, RES, apply, birdMoves, cardCount, cardPlays, clone, covers, newGame, openPoints, owner,
   nodeDots, payout, points, roadSpots, total, townSpots, victims, villageSpots,
@@ -17,10 +16,10 @@ import {
 import { NODE_EDGES, NODES } from './geo.js';
 import { bestPlan, chances, dream, outlook } from './brain.js';
 import {
-  RIVALS, cool, decide, feel, newMind, say, shortName, wish,
+  cool, decide, feel, newMind, say, wish,
 } from './rivals.js';
 import {
-  CARD_INFO, SEAT_COLOR, cardArt, cardIcon, die, face, pebbleIcon, resIcon, roadIcon, townIcon, villageIcon, youFace,
+  CARD_INFO, cardArt, cardIcon, die, pebbleIcon, resIcon, roadIcon, townIcon, villageIcon,
 } from './art.js';
 import { Board, edgeAt, nodeAt, tileAt } from './board.js';
 import {
@@ -30,9 +29,9 @@ import { finale } from './finale.js';
 import { hopes, luckyTiles } from './hope.js';
 import { discover } from '../secrets/found.js';
 import { lumiMind } from './lumi.js';
+import { Stage, YOU, dropSaved as drop, savedGame as saved } from '../table/stage.js';
 
-export const YOU = 0;
-const SAVE = 'lab.kiesel.game';
+export { YOU };
 const PIECE = { road: 'road', village: 'village', town: 'town', card: 'card' };
 
 /* ----------------------------------------------------------- a game record */
@@ -51,8 +50,8 @@ export function freshGame({ rivals = ['hilde', 'pip'], goal = 7, pebbles = true,
     lastRoll: {},
   };
 }
-export const savedGame = () => { const g = local.get(SAVE); return g?.v === 1 && g.s?.phase !== 'over' ? g : null; };
-export const dropSaved = () => local.remove(SAVE);
+export const savedGame = () => saved('kiesel');
+export const dropSaved = () => drop('kiesel');
 
 /* What everybody at the table can know about hands: everything is public
  * except which card the magpie took from somebody else. */
@@ -74,57 +73,37 @@ function track(belief, before, after, a) {
   }
 }
 
-export class Table {
+export class Table extends Stage {
   /** @param root an empty element   @param game freshGame() or savedGame() */
-  constructor(root, game, { onExit, onAgain }) {
-    Object.assign(this, { root, game, onExit, onAgain });
-    this.s = game.s; this.minds = game.minds; this.n = game.s.n;
-    this.ids = ['you', ...game.opts.rivals];
-    this.colors = this.ids.map((id) => SEAT_COLOR[id]);
-    this.mode = null; this.undo = []; this.busy = false; this.hurry = false; this.dead = false;
-    this.talked = Array(this.n).fill(-9);
+  constructor(root, game, hooks) {
+    super('kiesel', root, game, hooks);
+    this.mode = null; this.undo = [];
     this.hands = this.s.hand.map((x) => x.slice());
     this.pebs = this.s.peb.slice();
     this._build();
   }
 
-  nameOf(p) { return p === YOU ? 'You' : shortName(this.ids[p]); }
-  faceOf(p, mood = null, size = 46) { return p === YOU ? youFace(size) : face(RIVALS[this.ids[p]].kind, mood || this.moodFace(p), size); }
   moodFace(p) { const m = this.minds[p].mood; return m <= -0.9 ? 'angry' : m >= 1.1 ? 'happy' : 'calm'; }
+  sayLine(id, what, r) { return say(id, what, Math.random, r); }
 
   /* -------------------------------------------------------------- building */
   _build() {
     const { root } = this;
     clear(root);
     this.board = new Board(this.s.isle, this.colors);
-    this.top = h('header.kt-top',
-      h('button.kt-round', { 'aria-label': 'Leave the table', onclick: () => { play('tap'); this.onExit(); } }, icon('back')),
-      this.rivalsEl = h('div.kt-rivals'),
-      h('button.kt-round', { 'aria-label': 'Menu', onclick: () => { play('tap'); menuPanel(this); } }, icon('more')));
+    this.top = this.topBar(() => menuPanel(this));
     this.tray = h('button.kt-tray', { 'aria-label': 'Dice diary', onclick: () => { play('tap'); dicePanel(this); } });
-    this.banner = h('div.kt-banner', { 'aria-live': 'polite' });
     this.odds = h('div.kt-odds');
     this.sea = h('div.kt-sea', this.board.el, this.odds, this.tray, this.banner);
-    this.line = h('p.kt-line', { 'aria-live': 'polite' });
     this.handEl = h('div.kt-hand');
     this.buildEl = h('div.kt-build');
     this.actEl = h('div.kt-act');
     this.deck = h('footer.kt-deck', this.line, this.handEl, this.buildEl, this.actEl);
-    this.air = h('div.kt-air');
-    this.layer = h('div.kt-layer');
     root.append(this.top, this.sea, this.deck, this.layer, this.air);
     this.sea.addEventListener('pointerup', (e) => this.tapSea(e));
     this.board.draw(this.s, { fresh: false });
     this.drawTop(); this.drawHand(); this.drawTray(); this.drawOdds(); this.drawHope();
   }
-
-  start() { return this.run(); }
-  stop() { this.dead = true; this.save(); }
-  save() { if (this.s.phase === 'over') dropSaved(); else local.set(SAVE, this.game); }
-
-  /* How long things take. Tapping the island while others play hurries them. */
-  k() { return (this.hurry ? 0.28 : 1) * (local.get('lab.kiesel.fast', false) ? 0.55 : 1) * (document.documentElement.dataset.motion === 'off' ? 0.3 : 1); }
-  pause(ms) { return sleep(ms * this.k()); }
 
   /* -------------------------------------------------------------- the loop */
   async run() {
@@ -260,34 +239,6 @@ export class Table {
     });
   }
 
-  /** A short line in a speech bubble over the rival's face. */
-  talk(p, what, { r = null, always = false, mood = null } = {}) {
-    if (p === YOU || p < 0) return;
-    const { s } = this;
-    if (!always && (s.turns - this.talked[p] < 3 || Math.random() < 0.45)) return;
-    this.talked[p] = s.turns;
-    const text = say(this.ids[p], what, Math.random, r);
-    if (!text) return;
-    const card = this.rivalsEl.children[p - 1];
-    for (const old of this.rivalsEl.querySelectorAll('.kt-say')) old.remove();   // one voice at a time
-    const b = h('span.kt-say', { class: p === 1 ? 'first' : p === this.n - 1 ? 'last' : '' }, text);
-    card.append(b);
-    setTimeout(() => b.classList.add('out'), 2300);
-    setTimeout(() => b.remove(), 2700);
-    if (mood) this.flash(p, mood);
-  }
-
-  /** Show a feeling for a moment. */
-  flash(p, mood, ms = 1700) {
-    if (p === YOU) return;
-    const f = this.rivalsEl.children[p - 1]?.querySelector('.kt-face');
-    if (!f) return;
-    f.innerHTML = this.faceOf(p, mood);
-    f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop');
-    clearTimeout(f._t);
-    f._t = setTimeout(() => { if (f.isConnected) f.innerHTML = this.faceOf(p); }, ms);
-  }
-
   /* ------------------------------------------------------------- your move */
   yourMove() {
     const { s } = this;
@@ -417,28 +368,17 @@ export class Table {
   /* --------------------------------------------------------------- drawing */
   drawTop() {
     const { s } = this;
-    const keep = [...this.rivalsEl.children].map((c) => c.querySelector('.kt-say'));
-    this.rivalsEl.classList.toggle('three', this.n > 3);
-    this.rivalsEl.replaceChildren(...this.ids.slice(1).map((id, i) => {
-      const p = i + 1;
+    this.drawRivals((p) => {
       const cards = total(this.hands[p]);
-      const el = h('button.kt-rival', {
-        class: [s.turn === p && s.phase !== 'over' ? 'on' : '', this.offer?.p === p ? 'asks' : ''].join(' '),
-        style: { '--c': this.colors[p] }, 'aria-label': `${this.nameOf(p)}: ${openPoints(s, p)} points, ${cards} cards`,
-        onclick: () => { play('tap'); rivalPanel(this, p); },
-      },
-      h('span.kt-face', { html: this.faceOf(p) }),
-      h('span.kt-rinfo',
-        h('b', this.nameOf(p)),
-        h('span.kt-chips',
-          h('i.kt-cards', { class: cards > LIMIT ? 'many' : '', title: 'Cards in hand' }, String(cards)),
+      return {
+        points: openPoints(s, p), close: s.goal - openPoints(s, p) <= 2, on: s.turn === p && s.phase !== 'over', asks: this.offer?.p === p,
+        label: `${this.nameOf(p)}: ${openPoints(s, p)} points, ${cards} cards`, open: () => rivalPanel(this, p),
+        chips: [h('i.kt-cards', { class: cards > LIMIT ? 'many' : '', title: 'Cards in hand' }, String(cards)),
           cardCount(s, p) ? h('i.kt-devs', { title: 'Hidden cards' }, String(cardCount(s, p))) : null,
           s.roadTop === p ? h('i.kt-aw', { html: roadIcon(this.colors[p], 16) }) : null,
-          s.birdTop === p ? h('i.kt-aw', { html: cardArt(0, 18) }) : null)),
-      h('span.kt-pts', { class: s.goal - openPoints(s, p) <= 2 ? 'close' : '' }, String(openPoints(s, p))));
-      if (keep[i]) el.append(keep[i]);
-      return el;
-    }));
+          s.birdTop === p ? h('i.kt-aw', { html: cardArt(0, 18) }) : null],
+      };
+    });
   }
 
   /* The live win chance: hidden until you switch it on in the menu. */
@@ -489,12 +429,6 @@ export class Table {
     if (this.busy || this.running || this.offer) return;
     play('tap');
     tradePanel(this, {});
-  }
-
-  setLine(text, tone = '') {
-    this.line.className = `kt-line ${tone}`;
-    this.line.textContent = text;
-    if (tone === 'no') { play('no'); this.line.classList.add('shake'); }
   }
 
   /** Build row and action row, for whatever is possible now. */
@@ -591,7 +525,7 @@ export class Table {
       const left = s.owe[YOU] - total(m?.c || [0, 0, 0, 0, 0]);
       return [h('button.kt-btn.go.wide', { disabled: left > 0, onclick: () => this.confirmPick() }, left ? `${left} more` : 'Throw them to the magpie')];
     }
-    if (s.turn !== YOU) return [h('button.kt-btn.wide.quiet', { onclick: () => { this.hurry = true; play('tap'); } }, this.hurry ? 'Hurrying...' : 'Hurry up')];
+    if (s.turn !== YOU) return [this.hurryButton()];
     const cancel = this.mustChoose() ? null : h('button.kt-btn.icon', { 'aria-label': 'Cancel', onclick: () => { play('tap'); this.setMode(null); } }, icon('close'));
     if (m?.kind === 'bird' && m.pick >= 0) {
       const vs = victims(s, YOU, m.pick);
@@ -694,20 +628,6 @@ export class Table {
     return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
   }
 
-  fly(html, from, to, { ms = 520, delay = 0, size = 34, arc = 60, end = 0.75 } = {}) {
-    const el = h('div.kt-flying', { html, style: { left: `${from.x - size / 2}px`, top: `${from.y - size / 2}px`, width: `${size}px`, height: `${size}px` } });
-    this.air.append(el);
-    const dx = to.x - from.x; const dy = to.y - from.y;
-    const k = this.k();
-    const run = el.animate([
-      { transform: 'translate(0,0) scale(.2)', opacity: 0 },
-      { transform: `translate(0,${-arc * 0.5}px) scale(1.25)`, opacity: 1, offset: 0.24, easing: 'ease-in-out' },
-      { transform: `translate(${dx * 0.55}px,${dy * 0.5 - arc}px) scale(1.1)`, offset: 0.62, easing: 'ease-in' },
-      { transform: `translate(${dx}px,${dy}px) scale(${end})`, opacity: 1 },
-    ], { duration: Math.max(90, ms * k), delay: delay * k, fill: 'both' });
-    return run.finished.then(() => el.remove(), () => el.remove());
-  }
-
   async harvestShow(list, by) {
     const { s, game } = this;
     const dice = s.round > 0;
@@ -763,13 +683,6 @@ export class Table {
     if (el) { const k = total(this.hands[p]); el.textContent = String(k); el.classList.toggle('many', k > LIMIT); }
   }
 
-  /** A big word over the island. */
-  shout(text, tone = '') {
-    const b = h('div.kt-shout', { class: tone }, text);
-    this.banner.replaceChildren(b);
-    setTimeout(() => b.remove(), 1500);
-  }
-
   sync() { this.hands = this.s.hand.map((x) => x.slice()); this.pebs = this.s.peb.slice(); this.drawTop(); this.drawHand(); }
 
   async on_village(x) { return this.built(x, 'village'); }
@@ -795,18 +708,6 @@ export class Table {
       if (NODE_EDGES[x.n].some((e) => this.s.road[e] === p)) { feel(this.minds[p], -0.7); this.talk(p, 'block', { always: true, mood: 'angry' }); return; }
     }
   }
-
-  puff({ x, y }, color) {
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * 6.283 + Math.random();
-      const el = h('i.kt-puff', { style: { left: `${x}px`, top: `${y}px`, background: i % 2 ? '#fff' : color } });
-      this.air.append(el);
-      el.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 0.95 }, { transform: `translate(calc(-50% + ${Math.cos(a) * 34}px), calc(-50% + ${Math.sin(a) * 26}px)) scale(.2)`, opacity: 0 }],
-        { duration: 420, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
-    }
-  }
-
-  sparkle(at) { confetti(26, at); }
 
   async on_dice(x) {
     await this.rollShow(x.d, x.p);
@@ -985,7 +886,6 @@ export class Table {
     if (a.t === 'bird') this.board.spotlight([{ t: a.h }]);
   }
 
-  closeLayer() { this._close?.(); this._close = null; }
   chanceNow() { return chances(this.s, YOU); }
   ownerName(b) { return b ? this.nameOf(owner(b)) : ''; }
   payoutNow(p, roll) { return payout(this.s, p, roll); }
